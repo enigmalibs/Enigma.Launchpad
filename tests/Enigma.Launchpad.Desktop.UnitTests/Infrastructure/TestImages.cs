@@ -1,7 +1,9 @@
 using System;
 using System.Buffers.Binary;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Text;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using Enigma.Launchpad.Desktop.Services;
@@ -45,6 +47,38 @@ internal static class TestImages
     }
 
     /// <summary>
+    /// A PNG file of a few kilobytes that says it is this large, whatever memory its pixels would take.
+    /// </summary>
+    public static byte[] BlankPng(int width, int height)
+    {
+        using MemoryStream file = new();
+        file.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+
+        // One bit per pixel, grey, no interlacing.
+        byte[] header = new byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(header, width);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
+        header[8] = 1;
+        WriteChunk(file, "IHDR", header);
+
+        using MemoryStream rows = new();
+
+        using (ZLibStream packed = new(rows, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            byte[] row = new byte[1 + ((width + 7) / 8)];
+
+            for (int y = 0; y < height; y++)
+            {
+                packed.Write(row);
+            }
+        }
+
+        WriteChunk(file, "IDAT", rows.ToArray());
+        WriteChunk(file, "IEND", []);
+        return file.ToArray();
+    }
+
+    /// <summary>
     /// The size of an image file.
     /// </summary>
     public static PixelSize SizeOf(byte[] image)
@@ -52,6 +86,31 @@ internal static class TestImages
         using MemoryStream file = new(image, writable: false);
         using Bitmap bitmap = new(file);
         return bitmap.PixelSize;
+    }
+
+    private static void WriteChunk(Stream file, string type, byte[] data)
+    {
+        byte[] number = new byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(number, data.Length);
+        file.Write(number);
+
+        byte[] body = [.. Encoding.ASCII.GetBytes(type), .. data];
+        file.Write(body);
+
+        uint crc = 0xFFFFFFFF;
+
+        foreach (byte value in body)
+        {
+            crc ^= value;
+
+            for (int bit = 0; bit < 8; bit++)
+            {
+                crc = (crc & 1) == 0 ? crc >> 1 : (crc >> 1) ^ 0xEDB88320;
+            }
+        }
+
+        BinaryPrimitives.WriteUInt32BigEndian(number, ~crc);
+        file.Write(number);
     }
 
     private static byte[] Save(int width, int height, BitmapEncoderOptions options)

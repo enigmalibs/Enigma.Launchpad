@@ -24,6 +24,7 @@
   <ItemGroup>
     <PackageVersion Include="Avalonia" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
@@ -42,7 +43,6 @@
     <!-- Avalonia.Headless runs the real window off-screen in tests; Avalonia.Skia renders it.
          Part of the coupled Avalonia set above. -->
     <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
-    <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
   </ItemGroup>
 
 </Project>

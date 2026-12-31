@@ -1,6 +1,6 @@
 # CODE-REVIEW-389F — [High] Huge images decoded as icons
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-389f-icon-dimensions`
 **Run:** feature/2026-12-31-packages-review-release

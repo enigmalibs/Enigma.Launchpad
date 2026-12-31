@@ -109,8 +109,8 @@ refused with the reason. Inside one, an entry the forms would refuse — a blank
 address other than http or https, a description over 200 characters, a group of a kind this version does not know —
 is left out with everything in it, and the import says how many entries were. Paths need not exist on the machine
 importing them, and an application's command need not be on its `PATH`.
-An icon is a PNG image in base64; one that is not, or is over 256 KB, is dropped and its shortcut kept. A group width
-this version does not know is read as the full width.
+An icon is a PNG image in base64; one that is not, or is over 256 KB, is dropped and its shortcut kept. One of more
+than 4 million pixels is not shown. A group width this version does not know is read as the full width.
 
 ## Requirements
 

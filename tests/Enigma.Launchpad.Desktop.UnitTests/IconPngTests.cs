@@ -1,6 +1,8 @@
 using System;
+using System.IO;
 using Avalonia;
 using Avalonia.Media.Imaging;
+using Enigma.Launchpad.Core.Shortcuts;
 using Enigma.Launchpad.Desktop.Services;
 using Enigma.Launchpad.Desktop.UnitTests.Infrastructure;
 using Xunit;
@@ -38,6 +40,65 @@ public sealed class IconPngTests(HeadlessAvaloniaFixture fixture)
 
             Assert.True(png.AsSpan().StartsWith(PngSignature));
             Assert.Equal(new PixelSize(IconPng.MaxSize, IconPng.MaxSize), TestImages.SizeOf(png));
+        });
+
+    [Fact]
+    public void AnImageWithTooManyPixels_IsRefused_HoweverSmallItsFile()
+        => fixture.Run(() =>
+        {
+            byte[] png = TestImages.BlankPng(16_000, 16_000);
+            Assert.True(png.Length < ShortcutIcon.MaxBytes);
+
+            InvalidDataException refusal = Assert.Throws<InvalidDataException>(() => IconPng.Decode(png));
+            Assert.Contains("4 million pixels", refusal.Message, StringComparison.Ordinal);
+            Assert.Throws<InvalidDataException>(() => IconPng.Normalize(png, IconPng.MaxPickedPixels));
+        });
+
+    [Fact]
+    public void TheLimit_IsTheNumberOfPixels_NotTheLongestSide()
+        => fixture.Run(() =>
+        {
+            using Bitmap atTheLimit = IconPng.Decode(TestImages.BlankPng(2048, 2048));
+            using Bitmap wide = IconPng.Decode(TestImages.BlankPng(8192, 512));
+
+            Assert.Equal(new PixelSize(48, 48), atTheLimit.PixelSize);
+            Assert.Equal(new PixelSize(48, 3), wide.PixelSize);
+            Assert.Throws<InvalidDataException>(() => IconPng.Decode(TestImages.BlankPng(2048, 2049)));
+        });
+
+    [Fact]
+    public void APickedPhoto_MayHaveMorePixels()
+        => fixture.Run(() =>
+        {
+            byte[] photo = TestImages.BlankPng(6000, 4000);
+
+            Assert.Equal(new PixelSize(48, 32), TestImages.SizeOf(IconPng.Normalize(photo, IconPng.MaxPickedPixels)));
+            Assert.Throws<InvalidDataException>(() => IconPng.Normalize(photo));
+        });
+
+    [Theory]
+    [InlineData("png")]
+    [InlineData("jpeg")]
+    [InlineData("ico")]
+    [InlineData("gif")]
+    [InlineData("bmp")]
+    [InlineData("webp")]
+    public void EveryFormatOfThePicker_IsRead(string format)
+        => fixture.Run(() =>
+        {
+            byte[] file = format switch
+            {
+                "png" => TestImages.Png(32, 32),
+                "jpeg" => TestImages.Jpeg(32, 32),
+                "ico" => TestImages.Ico(32),
+                "gif" => Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"),
+                "bmp" => Convert.FromBase64String("Qk06AAAAAAAAADYAAAAoAAAAAQAAAAEAAAABABgAAAAAAAQAAAATCwAAEwsAAAAAAAAAAAAA////AA=="),
+                _ => Convert.FromBase64String("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=="),
+            };
+
+            using Bitmap icon = IconPng.Decode(file);
+
+            Assert.InRange(icon.PixelSize.Width, 1, 32);
         });
 
     [Fact]
