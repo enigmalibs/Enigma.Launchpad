@@ -105,8 +105,8 @@ descriptions and icons), but no internal identities and no folded state:
 ```
 
 A file of the earlier format — version 1, with `applications`, `directories` and `urls` lists from before
-workspaces — is still read, into one *Shortcuts* workspace. A file that is not such an export, or is damaged, is
-refused with the reason. Inside one, an entry the forms would refuse — a blank name or title, a relative path, an
+workspaces — is still read, into one *Shortcuts* workspace. A file that is not such an export, is damaged, or is
+over 64 MB is refused with the reason. Inside one, an entry the forms would refuse — a blank name or title, a relative path, an
 address other than http or https, a description over 200 characters, a group of a kind this version does not know —
 is left out with everything in it, and the import says how many entries were. Paths need not exist on the machine
 importing them, and an application's command need not be on its `PATH`.

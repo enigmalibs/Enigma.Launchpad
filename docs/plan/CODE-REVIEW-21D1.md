@@ -1,6 +1,6 @@
 # CODE-REVIEW-21D1 — [Medium] Import reads files of any size
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-21d1-import-size`
 **Run:** feature/2026-12-31-packages-review-release
