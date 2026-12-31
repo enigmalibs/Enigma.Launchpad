@@ -1,6 +1,6 @@
 # CODE-REVIEW-A0A1 — [Medium] Saves replace a symlinked file
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-a0a1-symlinked-file`
 **Run:** feature/2026-12-31-packages-review-release

@@ -36,6 +36,58 @@ public sealed class AtomicFileTests : IDisposable
     }
 
     [Fact]
+    public async Task ALinkedFile_StaysLinked_AndItsTargetIsReplaced()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Creating a link needs a privilege on Windows.");
+
+        string real = _temp.CreateFile(Path.Combine("synced", "launchpad.json"), "old");
+        string middle = _temp.Combine("middle.json");
+        string link = _temp.Combine("launchpad.json");
+        File.CreateSymbolicLink(middle, Path.Combine("synced", "launchpad.json"));
+        File.CreateSymbolicLink(link, middle);
+
+        await AtomicFile.WriteAllTextAsync(link, "new", TestContext.Current.CancellationToken);
+
+        Assert.Equal(middle, new FileInfo(link).LinkTarget);
+        Assert.Null(new FileInfo(real).LinkTarget);
+        Assert.Equal("new", await File.ReadAllTextAsync(real, TestContext.Current.CancellationToken));
+        Assert.Equal([real], Directory.GetFiles(_temp.Combine("synced")));
+        Assert.Equal(2, Directory.GetFiles(_temp.Path).Length);
+    }
+
+    [Fact]
+    public async Task ALinkToAMissingFile_StaysLinked_AndTheFileIsCreated()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Creating a link needs a privilege on Windows.");
+
+        string real = _temp.Combine("not-yet.json");
+        string link = _temp.Combine("launchpad.json");
+        File.CreateSymbolicLink(link, real);
+
+        await AtomicFile.WriteAllTextAsync(link, "new", TestContext.Current.CancellationToken);
+
+        Assert.Equal(real, new FileInfo(link).LinkTarget);
+        Assert.Equal("new", await File.ReadAllTextAsync(real, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task TheFilesPermissions_SurviveAWrite()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Windows has no file mode.");
+            return;
+        }
+
+        string path = _temp.CreateFile("launchpad.json", "old");
+        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
+        await AtomicFile.WriteAllTextAsync(path, "new", TestContext.Current.CancellationToken);
+
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+    }
+
+    [Fact]
     public async Task AWriteThatFails_LeavesTheTargetAlone_AndNothingBeside()
     {
         // A folder cannot be replaced by a file, whatever the platform.
