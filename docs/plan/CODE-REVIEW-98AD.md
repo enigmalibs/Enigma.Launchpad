@@ -1,6 +1,6 @@
 # CODE-REVIEW-98AD — [Low] First Enter after a drag ignored
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-98ad-enter-after-drag`
 **Run:** feature/2026-12-31-packages-review-release

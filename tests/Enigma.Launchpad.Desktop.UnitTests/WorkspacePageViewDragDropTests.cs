@@ -1,6 +1,9 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
@@ -452,6 +455,47 @@ public sealed class WorkspacePageViewDragDropTests
             Assert.Equal(top + 23, Canvas.GetTop(copy), 3);
         });
 
+    [Theory]
+    [InlineData(Key.Enter, PhysicalKey.Enter)]
+    [InlineData(Key.Space, PhysicalKey.Space)]
+    public void AKeyOnATile_RightAfterADrag_OpensIt(Key key, PhysicalKey physicalKey)
+        => _fixture.RunAsync(async () =>
+        {
+            RecordingShortcutActions actions = new();
+            using WindowHarness harness = new(Data(("Dev", ["A", "B"])), services => services.AddSingleton<IShortcutActions>(actions));
+            WorkspacePageView view = await harness.LoadedPageAsync();
+            Control tile = Tile(view, ((WorkspacePageViewModel)view.DataContext!).Groups[0].Shortcuts[0]);
+
+            await DragAsync(harness, tile);
+            tile.Focus();
+            harness.Window.KeyPress(key, RawInputModifiers.None, physicalKey, null);
+            harness.Window.KeyRelease(key, RawInputModifiers.None, physicalKey, null);
+
+            Assert.Equal("A", Assert.Single(actions.Performed).Shortcut.Name);
+        });
+
+    [Fact]
+    public void TheClickThatEndsADrag_OpensNothing_AndTheNextOneDoes()
+        => _fixture.RunAsync(async () =>
+        {
+            RecordingShortcutActions actions = new();
+            using WindowHarness harness = new(Data(("Dev", ["A", "B"])), services => services.AddSingleton<IShortcutActions>(actions));
+            WorkspacePageView view = await harness.LoadedPageAsync();
+            Control tile = Tile(view, ((WorkspacePageViewModel)view.DataContext!).Groups[0].Shortcuts[0]);
+            Point point = At(harness, tile, 20, 20);
+
+            await DragAsync(harness, tile);
+            harness.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Assert.IsAssignableFrom<IInvokeProvider>(ControlAutomationPeer.CreatePeerForElement(tile)).Invoke();
+
+            Assert.Empty(actions.Performed);
+
+            harness.Window.MouseDown(point, MouseButton.Left);
+            harness.Window.MouseUp(point, MouseButton.Left);
+
+            Assert.Single(actions.Performed);
+        });
+
     [Fact]
     public void ADraggedTilesCopy_StaysInsideTheLayer()
         => _fixture.RunAsync(async () =>
@@ -606,6 +650,19 @@ public sealed class WorkspacePageViewDragDropTests
 
     private static void Raise(WindowHarness harness, Point point, RawDragEventType type, DataTransfer data)
         => harness.Window.DragDrop(point, type, data, DragDropEffects.Move, RawInputModifiers.None);
+
+    /// <summary>
+    /// Drags a tile a little with the mouse, and lets it go outside the page: the platform here ends a drag at once.
+    /// </summary>
+    private static async Task DragAsync(WindowHarness harness, Control tile)
+    {
+        Point point = At(harness, tile, 20, 20);
+
+        harness.Window.MouseDown(point, MouseButton.Left);
+        harness.Window.MouseMove(point + new Point(30, 0), RawInputModifiers.LeftMouseButton);
+        await WindowHarness.SettleAsync();
+        harness.Window.MouseUp(new Point(1, 1), MouseButton.Left);
+    }
 
     private static Control Tile(WorkspacePageView view, ShortcutViewModel shortcut)
         => view.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("tile") && button.DataContext == shortcut);

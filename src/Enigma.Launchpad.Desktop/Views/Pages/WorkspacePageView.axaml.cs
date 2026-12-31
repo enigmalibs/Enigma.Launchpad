@@ -87,6 +87,7 @@ public partial class WorkspacePageView : UserControl
         AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         AddHandler(Button.ClickEvent, OnClick, RoutingStrategies.Bubble);
     }
 
@@ -416,6 +417,16 @@ public partial class WorkspacePageView : UserControl
         Page?.DragDrop.ClearDropHints();
         PutTheCopyDown();
         e.Handled = true;
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        // The click to ignore is the one the end of a drag may bring, not every drag brings one, and a key never does.
+        // Only the keys that press a button: Escape ends a drag with the button still down, and its click may follow.
+        if (e.Key is Key.Enter or Key.Space)
+        {
+            _suppressNextClick = false;
+        }
     }
 
     private void OnClick(object? sender, RoutedEventArgs e)
