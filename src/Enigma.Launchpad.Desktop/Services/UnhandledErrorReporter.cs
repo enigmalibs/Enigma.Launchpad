@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
@@ -185,7 +186,7 @@ public sealed class UnhandledErrorReporter : IUnhandledErrorReporter
                 dialog.IconData = PhosphorIconSet.Instance
                     .GetGlyph(PhosphorIcon.Warning, PhosphorWeight.Regular)
                     .ToGeometry();
-                dialog.IconBrush = new SolidColorBrush(Color.Parse("#E8A33D"));
+                dialog.IconBrush = dialog.TryFindResource("EnigmaWarningBrush", out object? brush) ? brush as IBrush : null;
             });
         }
         catch (Exception exception)

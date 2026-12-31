@@ -5,10 +5,12 @@ using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Enigma.Launchpad.Core.Shortcuts;
 using Enigma.Launchpad.Desktop.Controls;
@@ -437,6 +439,7 @@ public sealed class WorkspacePageViewDragDropTests
             Assert.Equal(middle.X - (copy.Bounds.Width / 2), Canvas.GetLeft(copy), 3);
             Assert.Equal(middle.Y - (copy.Bounds.Height / 2), Canvas.GetTop(copy), 3);
             Assert.Equal(Tile(view, page.Groups[0].Shortcuts[1]).Bounds.Width, copy.Bounds.Width);
+            Assert.Contains(copy.GetVisualDescendants().OfType<ContentPresenter>(), presenter => presenter.BoxShadow == BoxShadows.Parse("0 6 18 0 #50000000"));
             Assert.False(Copy(view, "GroupGhost").IsVisible);
 
             Button tile = copy.GetVisualDescendants().OfType<Button>().First(button => button.Classes.Contains("tile"));

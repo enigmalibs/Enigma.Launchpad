@@ -40,6 +40,9 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
 
             Assert.Equal(UnhandledErrorReporter.Title, host.Title);
             Assert.NotNull(host.IconData);
+            Assert.True(host.TryFindResource("EnigmaWarningBrush", out object? warning));
+            Assert.NotNull(warning);
+            Assert.Same(warning, host.IconBrush);
             Assert.Equal("Close", host.CloseButtonText);
             Assert.Equal(DefaultButton.Close, host.DefaultButton);
             Assert.Null(host.PrimaryButtonText);

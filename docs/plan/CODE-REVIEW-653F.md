@@ -1,6 +1,6 @@
 # CODE-REVIEW-653F — [Low] Hard-coded colours
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-653f-hard-coded-colours`
 **Run:** feature/2026-12-31-packages-review-release

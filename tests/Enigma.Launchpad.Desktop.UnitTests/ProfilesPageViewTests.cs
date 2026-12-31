@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using Enigma.Launchpad.Core.Shortcuts;
 using Enigma.Launchpad.Core.Validation;
@@ -55,6 +56,7 @@ public sealed class ProfilesPageViewTests
 
             Border[] badges = view.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("activeBadge")).ToArray();
             Assert.Equal([true, false], badges.Select(badge => badge.IsVisible));
+            Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(Assert.IsType<TextBlock>(badges[0].Child).Foreground).Color);
         });
 
     [Fact]
