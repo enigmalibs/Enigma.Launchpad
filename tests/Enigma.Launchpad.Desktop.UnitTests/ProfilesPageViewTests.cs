@@ -39,7 +39,7 @@ public sealed class ProfilesPageViewTests
 
             manage.Command?.Execute(manage.CommandParameter);
             await WindowHarness.WaitUntilAsync(() => harness.ViewModel.Navigation.CurrentPage is ProfilesPageView { DataContext: ProfilesPageViewModel { Profiles.Count: 2 } });
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             ProfilesPageView view = (ProfilesPageView)(harness.ViewModel.Navigation.CurrentPage ?? throw new InvalidOperationException("No page."));
@@ -62,7 +62,7 @@ public sealed class ProfilesPageViewTests
             await harness.LoadedPageAsync();
             harness.ViewModel.Navigation.SelectedItem = harness.ViewModel.Navigation.FooterItems[0];
             await WindowHarness.WaitUntilAsync(() => harness.ViewModel.Navigation.CurrentPage is ProfilesPageView { DataContext: ProfilesPageViewModel { Profiles.Count: 2 } });
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             ProfilesPageView view = (ProfilesPageView)(harness.ViewModel.Navigation.CurrentPage ?? throw new InvalidOperationException("No page."));

@@ -1,6 +1,6 @@
 # CODE-REVIEW-E247 — [Medium] UI tests wait fixed delays
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-e247-test-delays`
 **Run:** feature/2026-12-31-packages-review-release

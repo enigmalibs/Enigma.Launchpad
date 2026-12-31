@@ -480,8 +480,8 @@ public sealed class ShortcutEditorViewModelTests : IDisposable
         await AnswerAsync(checks[2], form);
         Assert.True(form.IsValid);
 
+        // Its continuations run before SetResult returns: the late answer has been dealt with.
         checks[1].SetResult();
-        await Task.Delay(50, TestContext.Current.CancellationToken);
 
         Assert.True(form.IsValid);
         Assert.Null(form.TargetError);
@@ -530,7 +530,7 @@ public sealed class ShortcutEditorViewModelTests : IDisposable
             _icons,
             async check =>
             {
-                TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                TaskCompletionSource answer = new();
                 checks.Add(answer);
                 await answer.Task;
                 return check();

@@ -82,7 +82,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
             source.Cancel();
 
             Reporter(harness).Report(new OperationCanceledException(source.Token), UnhandledErrorSource.FireAndForget);
-            await Task.Delay(50);
+            await WindowHarness.SettleAsync();
 
             Assert.False(harness.Window.HostDialog.IsOpen);
             Assert.All(_logger.Entries, entry => Assert.Equal(LogLevel.Debug, entry.Level));
@@ -101,7 +101,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
             object? asked = host.Content;
 
             Reporter(harness).Report(new InvalidOperationException("while asking"), UnhandledErrorSource.Dispatcher);
-            await Task.Delay(50);
+            await WindowHarness.SettleAsync();
             Assert.Same(asked, host.Content);
 
             await host.HideAsync().WaitAsync(TimeSpan.FromSeconds(10));
@@ -124,7 +124,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
                 _logger);
 
             early.Report(new InvalidOperationException("at startup"), UnhandledErrorSource.Startup);
-            await Task.Delay(50);
+            await WindowHarness.SettleAsync();
             Assert.False(host.IsOpen);
 
             early.RegisterHost(host);

@@ -101,7 +101,7 @@ public sealed class WorkspacesPageViewTests
 
             Task<WorkspaceDetails?> answer = dialogs.EditWorkspaceAsync(null, ["Dev", "Reading"]);
             await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             WorkspaceEditorView view = Assert.IsType<WorkspaceEditorView>(harness.Window.HostDialog.Content);
@@ -135,7 +135,7 @@ public sealed class WorkspacesPageViewTests
 
             Cards(view)[0].Command!.Execute(null);
             await WindowHarness.WaitUntilAsync(() => harness.OpenPage is not null);
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             WorkspacePageView open = harness.OpenPage!;
@@ -172,7 +172,7 @@ public sealed class WorkspacesPageViewTests
 
             Cards(view)[1].Command!.Execute(null);
             await WindowHarness.WaitUntilAsync(() => harness.OpenPage is not null);
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             WorkspacePageView open = harness.OpenPage!;
@@ -187,7 +187,7 @@ public sealed class WorkspacesPageViewTests
     {
         await WindowHarness.WaitUntilAsync(() => harness.ViewModel.Navigation.CurrentPage is WorkspacesPageView { DataContext: WorkspacesPageViewModel { IsLoaded: true } page }
             && (page.Workspaces.Count == workspaces));
-        await Task.Delay(20);
+        await WindowHarness.SettleAsync();
         harness.Window.UpdateLayout();
 
         return (WorkspacesPageView)(harness.ViewModel.Navigation.CurrentPage ?? throw new InvalidOperationException("No page."));

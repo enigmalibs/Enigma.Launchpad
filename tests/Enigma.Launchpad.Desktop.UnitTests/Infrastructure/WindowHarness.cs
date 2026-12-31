@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Launchpad.Core.Persistence;
 using Enigma.Launchpad.Core.Settings;
@@ -79,6 +80,14 @@ internal sealed class WindowHarness : IDisposable
     }
 
     /// <summary>
+    /// Waits until the window has caught up: every job already queued on the UI thread has run, those of the bindings
+    /// and the layout included. Nothing that only happens later — a file read, a timer — is waited for:
+    /// <see cref="WaitUntilAsync"/> is for that.
+    /// </summary>
+    public static async Task SettleAsync()
+        => await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.SystemIdle);
+
+    /// <summary>
     /// Opens the first workspace of the profile in use — creating an empty one when it has none — and waits for its
     /// view, and for its bindings to have been applied. The window opens on the list of workspaces.
     /// </summary>
@@ -99,8 +108,7 @@ internal sealed class WindowHarness : IDisposable
 
         await WaitUntilAsync(() => OpenPage is not null);
 
-        // One more turn of the dispatcher, so the bindings the open changed have been applied.
-        await Task.Delay(20);
+        await SettleAsync();
         Window.UpdateLayout();
 
         return OpenPage ?? throw new InvalidOperationException("No workspace is open.");

@@ -39,7 +39,7 @@ public sealed class ShortcutSelectionViewTests
 
             Task<Profile?> answer = dialogs.SelectShortcutsAsync("Export “Work”", "Choose what to export.", "Export", content);
             await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             ShortcutSelectionView view = Assert.IsType<ShortcutSelectionView>(harness.Window.HostDialog.Content);

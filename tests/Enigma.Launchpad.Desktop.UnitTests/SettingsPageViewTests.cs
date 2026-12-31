@@ -85,7 +85,7 @@ public sealed class SettingsPageViewTests
         harness.ViewModel.Navigation.SelectedItem = harness.ViewModel.Navigation.FooterItems[^1];
         await WindowHarness.WaitUntilAsync(() => harness.ViewModel.Navigation.CurrentPage is SettingsPageView);
 
-        await Task.Delay(20);
+        await WindowHarness.SettleAsync();
         harness.Window.UpdateLayout();
 
         return (SettingsPageView)(harness.ViewModel.Navigation.CurrentPage ?? throw new InvalidOperationException("No page."));
