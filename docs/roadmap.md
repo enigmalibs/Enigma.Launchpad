@@ -83,7 +83,7 @@
 | CODE-REVIEW-7DF3 | [Critical] Late icon undoes changes      | DONE   | docs/plan/CODE-REVIEW-7DF3.md |
 | CODE-REVIEW-4231 | [High] Save errors the user never sees   | DONE   | docs/plan/CODE-REVIEW-4231.md |
 | CODE-REVIEW-389F | [High] Huge images decoded as icons      | DONE   | docs/plan/CODE-REVIEW-389F.md |
-| CODE-REVIEW-9A7C | [High] Scripts run as Linux documents    | TODO   | docs/plan/CODE-REVIEW-9A7C.md |
+| CODE-REVIEW-9A7C | [High] Scripts run as Linux documents    | DONE   | docs/plan/CODE-REVIEW-9A7C.md |
 | CODE-REVIEW-AB49 | [Medium] Failed save is never retried    | TODO   | docs/plan/CODE-REVIEW-AB49.md |
 | CODE-REVIEW-F18D | [Medium] Saves not flushed to disk       | TODO   | docs/plan/CODE-REVIEW-F18D.md |
 | CODE-REVIEW-A0A1 | [Medium] Saves replace a symlinked file  | TODO   | docs/plan/CODE-REVIEW-A0A1.md |

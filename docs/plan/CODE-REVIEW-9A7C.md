@@ -1,6 +1,6 @@
 # CODE-REVIEW-9A7C — [High] Scripts run as Linux documents
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-9a7c-linux-documents`
 **Run:** feature/2026-12-31-packages-review-release

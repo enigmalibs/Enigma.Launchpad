@@ -62,10 +62,11 @@ internal enum DesktopPlatform
 /// Default <see cref="IShortcutLauncher"/>.
 /// </summary>
 /// <remarks>
-/// Everything is started through the shell (<see cref="ProcessStartInfo.UseShellExecute"/>), which is what
+/// Nearly everything is started through the shell (<see cref="ProcessStartInfo.UseShellExecute"/>), which is what
 /// makes one call work on all three platforms — ShellExecute on Windows, <c>open</c> on macOS, the
 /// freedesktop handler on Linux — and what lets an application shortcut point at a document or a
-/// <c>.lnk</c> as well as at an executable. An address is re-checked before it is opened, so a document
+/// <c>.lnk</c> as well as at an executable. A document is the exception outside Windows, where .NET runs a file that
+/// has the executable bit rather than opening it: it is handed to the system's opener by name. An address is re-checked before it is opened, so a document
 /// edited by hand cannot turn a URL shortcut into a launcher for another scheme. An application whose target is a
 /// command is looked up on the <c>PATH</c> when it is opened, and the program found is started.
 /// </remarks>
@@ -112,7 +113,7 @@ public sealed class ShortcutLauncher : IShortcutLauncher
 
         LaunchResult? refusal = CheckTarget(kind, shortcut.Target);
 
-        return refusal ?? Start(BuildLaunchStartInfo(kind, shortcut), shortcut);
+        return refusal ?? Start(BuildLaunchStartInfo(CurrentPlatform, kind, shortcut), shortcut);
     }
 
     /// <inheritdoc />
@@ -183,10 +184,11 @@ public sealed class ShortcutLauncher : IShortcutLauncher
     /// <summary>
     /// How a shortcut is opened.
     /// </summary>
+    /// <param name="platform">The desktop the application runs on.</param>
     /// <param name="kind">The shortcut's kind.</param>
     /// <param name="shortcut">The shortcut, whose target has already been checked.</param>
     /// <returns>The start information.</returns>
-    internal static ProcessStartInfo BuildLaunchStartInfo(ShortcutKind kind, Shortcut shortcut)
+    internal static ProcessStartInfo BuildLaunchStartInfo(DesktopPlatform platform, ShortcutKind kind, Shortcut shortcut)
     {
         switch (kind)
         {
@@ -214,13 +216,18 @@ public sealed class ShortcutLauncher : IShortcutLauncher
                 return new ProcessStartInfo(address?.AbsoluteUri ?? shortcut.Target) { UseShellExecute = true };
 
             case ShortcutKind.Document:
-                return new ProcessStartInfo(shortcut.Target)
-                {
-                    UseShellExecute = true,
+                ProcessStartInfo document = platform == DesktopPlatform.Windows
+                    ? new ProcessStartInfo(shortcut.Target) { UseShellExecute = true }
+                    : new ProcessStartInfo(platform == DesktopPlatform.MacOS ? "open" : "xdg-open") { UseShellExecute = false };
 
-                    // The application opening it starts beside it, so its File › Open does too.
-                    WorkingDirectory = Path.GetDirectoryName(shortcut.Target) ?? string.Empty,
-                };
+                if (platform != DesktopPlatform.Windows)
+                {
+                    document.ArgumentList.Add(shortcut.Target);
+                }
+
+                // The application opening it starts beside it, so its File › Open does too.
+                document.WorkingDirectory = Path.GetDirectoryName(shortcut.Target) ?? string.Empty;
+                return document;
 
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unknown shortcut kind.");
