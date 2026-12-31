@@ -13,6 +13,26 @@ using Microsoft.Extensions.Logging;
 namespace Enigma.Launchpad.Desktop.Services;
 
 /// <summary>
+/// What asking a website for its icon brought.
+/// </summary>
+/// <param name="Icon">The icon file's bytes — PNG, ICO, GIF, JPEG, WebP or BMP — or <see langword="null"/>.</param>
+/// <param name="IsSettled">Whether asking again soon would bring the same: <see langword="true"/> with an icon, or when
+/// the site answered every question and has none; <see langword="false"/> when it could not be reached, or something went
+/// wrong on the way.</param>
+public sealed record WebsiteIconAnswer(byte[]? Icon, bool IsSettled)
+{
+    /// <summary>
+    /// The answer of a site that could not be asked, or not to the end.
+    /// </summary>
+    public static readonly WebsiteIconAnswer Unknown = new(null, IsSettled: false);
+
+    /// <summary>
+    /// The answer of a site that has no icon.
+    /// </summary>
+    public static readonly WebsiteIconAnswer None = new(null, IsSettled: true);
+}
+
+/// <summary>
 /// Downloads a website's icon. A seam of its own so the policy around it — which sites are asked, caching,
 /// decoding — can be tested without the network.
 /// </summary>
@@ -23,9 +43,8 @@ public interface IWebsiteIconFetcher
     /// </summary>
     /// <param name="site">The site's root address (<c>https://host/</c>); nothing else of a shortcut is ever sent.</param>
     /// <param name="cancellationToken">Stops the download.</param>
-    /// <returns>The icon file's bytes — PNG, ICO, GIF, JPEG, WebP or BMP — or <see langword="null"/> when the site
-    /// cannot be reached or offers none.</returns>
-    Task<byte[]?> FetchAsync(Uri site, CancellationToken cancellationToken = default);
+    /// <returns>The icon, or whether the site has none or could not be asked.</returns>
+    Task<WebsiteIconAnswer> FetchAsync(Uri site, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -119,7 +138,7 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher
         => typeof(WebsiteIconFetcher).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
     /// <inheritdoc />
-    public async Task<byte[]?> FetchAsync(Uri site, CancellationToken cancellationToken = default)
+    public async Task<WebsiteIconAnswer> FetchAsync(Uri site, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(site);
 
@@ -130,11 +149,12 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher
         List<(Uri Address, int Size)> declared = [];
         Uri? manifest = null;
         Uri page = site;
+        bool isSettled;
 
         try
         {
             // Links and /favicon.ico resolve against where the redirects ended, not where they started.
-            (page, byte[]? html) = await GetAsync(http, site, PageAccept, MaxPageBytes, response => IsHtml(response.Content.Headers.ContentType), cancellationToken);
+            (page, byte[]? html, isSettled) = await GetAsync(http, site, PageAccept, MaxPageBytes, response => IsHtml(response.Content.Headers.ContentType), cancellationToken);
 
             if (html is not null)
             {
@@ -146,12 +166,14 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher
         catch (Exception exception) when (IsNetworkFailure(exception, cancellationToken))
         {
             _logger.LogDebug(exception, "The site {Site} could not be reached for its icon", site);
-            return null;
+            return WebsiteIconAnswer.Unknown;
         }
 
         if (manifest is not null)
         {
-            declared.AddRange(await ReadManifestIconsAsync(http, manifest, cancellationToken));
+            (IReadOnlyList<(Uri Address, int Size)> icons, bool isManifestSettled) = await ReadManifestIconsAsync(http, manifest, cancellationToken);
+            declared.AddRange(icons);
+            isSettled &= isManifestSettled;
         }
 
         List<Uri> candidates = [.. FaviconLinks.Rank(declared).Take(MaxLinkedIcons)];
@@ -164,14 +186,18 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher
 
         foreach (Uri candidate in candidates)
         {
-            if (await TryDownloadIconAsync(http, candidate, cancellationToken) is { } icon)
+            WebsiteIconAnswer answer = await TryDownloadIconAsync(http, candidate, cancellationToken);
+
+            if (answer.Icon is not null)
             {
-                return icon;
+                return answer;
             }
+
+            isSettled &= answer.IsSettled;
         }
 
         _logger.LogDebug("The site {Site} offers no icon that can be shown", site);
-        return null;
+        return isSettled ? WebsiteIconAnswer.None : WebsiteIconAnswer.Unknown;
     }
 
     /// <summary>
@@ -214,9 +240,13 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher
         => exception is HttpRequestException or IOException
             || ((exception is OperationCanceledException) && !cancellationToken.IsCancellationRequested);
 
+    // A server in trouble, or one asking for patience, may answer otherwise in a while.
+    private static bool IsSettled(HttpStatusCode status)
+        => (status < HttpStatusCode.InternalServerError) && (status is not (HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests));
+
     // Gets an address under one time limit, headers and body together. There is no body when the answer is an error or
     // one the caller does not want; a body longer than the limit is read just past it, for the caller to tell.
-    private async Task<(Uri Address, byte[]? Body)> GetAsync(
+    private async Task<(Uri Address, byte[]? Body, bool IsSettled)> GetAsync(
         HttpClient http,
         Uri address,
         string accept,
@@ -235,7 +265,7 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher
             ? await ReadUpToAsync(response.Content, limit, either.Token)
             : null;
 
-        return (response.RequestMessage?.RequestUri ?? address, body);
+        return (response.RequestMessage?.RequestUri ?? address, body, IsSettled(response.StatusCode));
     }
 
     // Reads until the end or just past a limit, so an oversized body is never held whole.
@@ -255,11 +285,14 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher
     }
 
     // A manifest that cannot be had or read only means fewer candidates.
-    private async Task<IReadOnlyList<(Uri Address, int Size)>> ReadManifestIconsAsync(HttpClient http, Uri manifest, CancellationToken cancellationToken)
+    private async Task<(IReadOnlyList<(Uri Address, int Size)> Icons, bool IsSettled)> ReadManifestIconsAsync(
+        HttpClient http,
+        Uri manifest,
+        CancellationToken cancellationToken)
     {
         try
         {
-            (Uri address, byte[]? json) = await GetAsync(
+            (Uri address, byte[]? json, bool isSettled) = await GetAsync(
                 http,
                 manifest,
                 "application/manifest+json,application/json;q=0.9,*/*;q=0.8",
@@ -268,21 +301,21 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher
                 cancellationToken);
 
             return json is { Length: <= MaxManifestBytes }
-                ? FaviconLinks.ReadManifest(Encoding.UTF8.GetString(json), address)
-                : [];
+                ? (FaviconLinks.ReadManifest(Encoding.UTF8.GetString(json), address), isSettled)
+                : ([], isSettled);
         }
         catch (Exception exception) when (IsNetworkFailure(exception, cancellationToken))
         {
             _logger.LogDebug(exception, "The manifest {Address} could not be downloaded", manifest);
-            return [];
+            return ([], false);
         }
     }
 
-    private async Task<byte[]?> TryDownloadIconAsync(HttpClient http, Uri address, CancellationToken cancellationToken)
+    private async Task<WebsiteIconAnswer> TryDownloadIconAsync(HttpClient http, Uri address, CancellationToken cancellationToken)
     {
         try
         {
-            (_, byte[]? icon) = await GetAsync(
+            (_, byte[]? icon, bool isSettled) = await GetAsync(
                 http,
                 address,
                 "image/*",
@@ -290,12 +323,14 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher
                 response => !(response.Content.Headers.ContentLength > MaxIconBytes),
                 cancellationToken);
 
-            return (icon is { Length: <= MaxIconBytes }) && IsImage(icon) ? icon : null;
+            return (icon is { Length: <= MaxIconBytes }) && IsImage(icon)
+                ? new WebsiteIconAnswer(icon, IsSettled: true)
+                : new WebsiteIconAnswer(null, isSettled);
         }
         catch (Exception exception) when (IsNetworkFailure(exception, cancellationToken))
         {
             _logger.LogDebug(exception, "The icon {Address} could not be downloaded", address);
-            return null;
+            return WebsiteIconAnswer.Unknown;
         }
     }
 }

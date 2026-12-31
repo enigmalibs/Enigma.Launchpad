@@ -148,7 +148,7 @@ public sealed class SiteConnectionsTests
             TimeProvider.System,
             NullLogger<WebsiteIconFetcher>.Instance);
 
-        Assert.Equal(Icon, await fetcher.FetchAsync(new Uri(site), cancellationToken));
+        Assert.Equal(Icon, (await fetcher.FetchAsync(new Uri(site), cancellationToken)).Icon);
         await serving;
     }
 
@@ -159,14 +159,14 @@ public sealed class SiteConnectionsTests
 
     private void Answer(string address, string status, string headers, byte[] body) => _answers[address] = (status, headers, body);
 
-    private Task<byte[]?> FetchAsync(string site, WebProxy? proxy = null)
+    private async Task<byte[]?> FetchAsync(string site, WebProxy? proxy = null)
     {
         WebsiteIconFetcher fetcher = new(
             () => WebsiteIconFetcher.CreateHandler(new SiteConnections(ResolveAsync, OpenAsync, proxy ?? new WebProxy())),
             TimeProvider.System,
             NullLogger<WebsiteIconFetcher>.Instance);
 
-        return fetcher.FetchAsync(new Uri(site), TestContext.Current.CancellationToken);
+        return (await fetcher.FetchAsync(new Uri(site), TestContext.Current.CancellationToken)).Icon;
     }
 
     private Task<IPAddress[]> ResolveAsync(string host, CancellationToken cancellationToken)

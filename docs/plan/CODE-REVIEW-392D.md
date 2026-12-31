@@ -1,6 +1,6 @@
 # CODE-REVIEW-392D — [Low] Iconless sites asked every start
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-392d-iconless-sites`
 **Run:** feature/2026-12-31-packages-review-release

@@ -79,8 +79,8 @@ Your preferences are kept beside it in `settings.json`. An unreadable settings f
 
 Website icons are also cached beside it, in an `icons` folder, so a new shortcut to a site seen before gets its
 icon at once. To find one, the launchpad asks the site itself — its home page, the web app manifest it links and its
-icon files, never the address a shortcut points to, and without cookies — at most once a week per site; a site that
-cannot be reached keeps the icon it had. A site on the internet cannot lead it to an address of your own network. The
+icon files, never the address a shortcut points to, and without cookies — at most once a week per site, whether it has
+an icon or not; a site that cannot be reached keeps the icon it had, and is asked again at the next start. A site on the internet cannot lead it to an address of your own network. The
 folder is only a cache: deleting it is safe.
 
 ### Export files
