@@ -43,8 +43,12 @@ public interface IWebsiteIconFetcher
 /// credential. A site
 /// that cannot be reached at all is not asked again for <c>/favicon.ico</c>.
 /// </para>
+/// <para>
+/// Each fetch has connections of its own: a site on the internet cannot lead one to the user's network
+/// (<see cref="SiteConnections"/>).
+/// </para>
 /// </remarks>
-public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
+public sealed class WebsiteIconFetcher : IWebsiteIconFetcher
 {
     /// <summary>
     /// How much of the home page is read; icon links sit in its head.
@@ -77,36 +81,34 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
     /// </summary>
     internal static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
 
-    private readonly HttpClient _http;
+    private readonly Func<HttpMessageHandler> _createHandler;
     private readonly TimeProvider _time;
     private readonly ILogger<WebsiteIconFetcher> _logger;
 
     /// <summary>
-    /// Initialises a new instance with its own connection pool.
+    /// Initialises a new instance over the network.
     /// </summary>
     /// <param name="time">The clock requests are timed with.</param>
     /// <param name="logger">Where failures are reported.</param>
     public WebsiteIconFetcher(TimeProvider time, ILogger<WebsiteIconFetcher> logger)
-        : this(CreateHandler(), time, logger)
+        : this(() => CreateHandler(new SiteConnections()), time, logger)
     {
     }
 
     /// <summary>
-    /// Initialises a new instance over a given handler, which it then owns.
+    /// Initialises a new instance over given handlers.
     /// </summary>
-    /// <param name="handler">Sends the requests.</param>
+    /// <param name="createHandler">Creates what sends the requests of one fetch, which disposes it.</param>
     /// <param name="time">The clock requests are timed with.</param>
     /// <param name="logger">Where failures are reported.</param>
-    internal WebsiteIconFetcher(HttpMessageHandler handler, TimeProvider time, ILogger<WebsiteIconFetcher> logger)
+    internal WebsiteIconFetcher(Func<HttpMessageHandler> createHandler, TimeProvider time, ILogger<WebsiteIconFetcher> logger)
     {
-        ArgumentNullException.ThrowIfNull(handler);
+        ArgumentNullException.ThrowIfNull(createHandler);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(logger);
 
-        // The client's own limit stops counting once the headers are there; GetAsync times the body as well.
-        _http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        _createHandler = createHandler;
         _time = time;
-        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Enigma.Launchpad", ProductVersion));
         _logger = logger;
     }
 
@@ -121,6 +123,10 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
     {
         ArgumentNullException.ThrowIfNull(site);
 
+        // The client's own limit stops counting once the headers are there; GetAsync times the body as well.
+        using HttpClient http = new(_createHandler()) { Timeout = Timeout.InfiniteTimeSpan };
+        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Enigma.Launchpad", ProductVersion));
+
         List<(Uri Address, int Size)> declared = [];
         Uri? manifest = null;
         Uri page = site;
@@ -128,7 +134,7 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
         try
         {
             // Links and /favicon.ico resolve against where the redirects ended, not where they started.
-            (page, byte[]? html) = await GetAsync(site, PageAccept, MaxPageBytes, response => IsHtml(response.Content.Headers.ContentType), cancellationToken);
+            (page, byte[]? html) = await GetAsync(http, site, PageAccept, MaxPageBytes, response => IsHtml(response.Content.Headers.ContentType), cancellationToken);
 
             if (html is not null)
             {
@@ -145,7 +151,7 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
 
         if (manifest is not null)
         {
-            declared.AddRange(await ReadManifestIconsAsync(manifest, cancellationToken));
+            declared.AddRange(await ReadManifestIconsAsync(http, manifest, cancellationToken));
         }
 
         List<Uri> candidates = [.. FaviconLinks.Rank(declared).Take(MaxLinkedIcons)];
@@ -158,7 +164,7 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
 
         foreach (Uri candidate in candidates)
         {
-            if (await TryDownloadIconAsync(candidate, cancellationToken) is { } icon)
+            if (await TryDownloadIconAsync(http, candidate, cancellationToken) is { } icon)
             {
                 return icon;
             }
@@ -168,14 +174,12 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
         return null;
     }
 
-    /// <inheritdoc />
-    public void Dispose() => _http.Dispose();
-
     /// <summary>
     /// The connection settings icons are fetched with.
     /// </summary>
+    /// <param name="connections">Opens the connections.</param>
     /// <returns>A handler sending no cookie, following few redirects, giving up quickly on a dead host.</returns>
-    internal static SocketsHttpHandler CreateHandler()
+    internal static SocketsHttpHandler CreateHandler(SiteConnections connections)
         => new()
         {
             UseCookies = false,
@@ -183,9 +187,8 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
             MaxAutomaticRedirections = 5,
             AutomaticDecompression = DecompressionMethods.All,
             ConnectTimeout = TimeSpan.FromSeconds(5),
-
-            // A long-lived client must still notice DNS changes.
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            ConnectCallback = connections.ConnectAsync,
+            Proxy = connections.Proxy,
         };
 
     /// <summary>
@@ -214,6 +217,7 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
     // Gets an address under one time limit, headers and body together. There is no body when the answer is an error or
     // one the caller does not want; a body longer than the limit is read just past it, for the caller to tell.
     private async Task<(Uri Address, byte[]? Body)> GetAsync(
+        HttpClient http,
         Uri address,
         string accept,
         int limit,
@@ -225,7 +229,7 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
         using HttpRequestMessage request = new(HttpMethod.Get, address);
         request.Headers.Accept.ParseAdd(accept);
 
-        using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, either.Token);
+        using HttpResponseMessage response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, either.Token);
 
         byte[]? body = response.IsSuccessStatusCode && wanted(response)
             ? await ReadUpToAsync(response.Content, limit, either.Token)
@@ -251,11 +255,12 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
     }
 
     // A manifest that cannot be had or read only means fewer candidates.
-    private async Task<IReadOnlyList<(Uri Address, int Size)>> ReadManifestIconsAsync(Uri manifest, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<(Uri Address, int Size)>> ReadManifestIconsAsync(HttpClient http, Uri manifest, CancellationToken cancellationToken)
     {
         try
         {
             (Uri address, byte[]? json) = await GetAsync(
+                http,
                 manifest,
                 "application/manifest+json,application/json;q=0.9,*/*;q=0.8",
                 MaxManifestBytes,
@@ -273,11 +278,12 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
         }
     }
 
-    private async Task<byte[]?> TryDownloadIconAsync(Uri address, CancellationToken cancellationToken)
+    private async Task<byte[]?> TryDownloadIconAsync(HttpClient http, Uri address, CancellationToken cancellationToken)
     {
         try
         {
             (_, byte[]? icon) = await GetAsync(
+                http,
                 address,
                 "image/*",
                 MaxIconBytes,

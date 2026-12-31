@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Enigma.Launchpad.Desktop.UnitTests;
 
-public sealed class WebsiteIconFetcherTests : IDisposable
+public sealed class WebsiteIconFetcherTests
 {
     private const string Site = "https://example.com/";
 
@@ -21,9 +21,7 @@ public sealed class WebsiteIconFetcherTests : IDisposable
     private readonly RecordingLogger<WebsiteIconFetcher> _logger = new();
     private readonly WebsiteIconFetcher _fetcher;
 
-    public WebsiteIconFetcherTests() => _fetcher = new WebsiteIconFetcher(_http, _time, _logger);
-
-    public void Dispose() => _fetcher.Dispose();
+    public WebsiteIconFetcherTests() => _fetcher = new WebsiteIconFetcher(() => _http, _time, _logger);
 
     [Fact]
     public async Task TheBestLinkedIcon_IsDownloaded()
@@ -277,7 +275,7 @@ public sealed class WebsiteIconFetcherTests : IDisposable
     [Fact]
     public void TheConnection_SendsNoCookie_AndGivesUpQuickly()
     {
-        using SocketsHttpHandler handler = WebsiteIconFetcher.CreateHandler();
+        using SocketsHttpHandler handler = WebsiteIconFetcher.CreateHandler(new SiteConnections());
 
         Assert.False(handler.UseCookies);
         Assert.Null(handler.Credentials);

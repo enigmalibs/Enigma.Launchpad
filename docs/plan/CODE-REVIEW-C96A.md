@@ -1,6 +1,6 @@
 # CODE-REVIEW-C96A — [Medium] Website icons reach local hosts
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-c96a-local-hosts`
 **Run:** feature/2026-12-31-packages-review-release
