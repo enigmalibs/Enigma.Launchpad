@@ -48,9 +48,18 @@ public enum UnhandledErrorDecision
 /// <summary>
 /// The errors one dialog shows: the first, and how many more came while it waited or was open.
 /// </summary>
+/// <remarks>
+/// Only the first <see cref="MaximumDetailed"/> are kept: something failing on a timer behind an open dialog must not
+/// fill the memory. The others are counted, and every one of them is in the log.
+/// </remarks>
 public sealed class UnhandledErrorBatch
 {
+    /// <summary>How many errors a batch keeps with their details.</summary>
+    public const int MaximumDetailed = 20;
+
     private readonly List<Exception> _errors = [];
+
+    private int _count = 1;
 
     /// <summary>
     /// Initialises a new instance.
@@ -71,23 +80,24 @@ public sealed class UnhandledErrorBatch
     /// <summary>Gets the error that opened the batch.</summary>
     public Exception First => _errors[0];
 
-    /// <summary>Gets every error of the batch, the first one first.</summary>
+    /// <summary>Gets the errors kept, the first one first: at most <see cref="MaximumDetailed"/>.</summary>
     public IReadOnlyList<Exception> Errors => _errors;
 
     /// <summary>Gets what the dialog says went wrong: the first error's message.</summary>
     public string Message => UnhandledErrorPolicy.Summarise(First);
 
     /// <summary>Gets how many errors came after the first.</summary>
-    public int More => _errors.Count - 1;
+    public int More => _count - 1;
 
     /// <summary>
-    /// Gets the details of every error, for a bug report: type, message, inner exceptions and stack trace.
+    /// Gets the details of the errors kept, for a bug report — type, message, inner exceptions and stack trace — and how
+    /// many more there were.
     /// </summary>
     public string Details
     {
         get
         {
-            if (_errors.Count == 1)
+            if (_count == 1)
             {
                 return UnhandledErrorPolicy.BuildDetails(First);
             }
@@ -101,8 +111,14 @@ public sealed class UnhandledErrorBatch
                     details.AppendLine().AppendLine();
                 }
 
-                details.Append("Error ").Append(index + 1).Append(" of ").Append(_errors.Count).AppendLine();
+                details.Append("Error ").Append(index + 1).Append(" of ").Append(_count).AppendLine();
                 details.Append(UnhandledErrorPolicy.BuildDetails(_errors[index]));
+            }
+
+            if (_count > _errors.Count)
+            {
+                details.AppendLine().AppendLine();
+                details.Append("The other ").Append(_count - _errors.Count).Append(" are not detailed here.");
             }
 
             return details.ToString();
@@ -115,7 +131,13 @@ public sealed class UnhandledErrorBatch
     /// <param name="error">The error.</param>
     internal void Add(Exception error)
     {
-        _errors.Add(error);
+        _count++;
+
+        if (_errors.Count < MaximumDetailed)
+        {
+            _errors.Add(error);
+        }
+
         Changed?.Invoke(this, EventArgs.Empty);
     }
 }
@@ -171,6 +193,9 @@ public sealed class UnhandledErrorPolicy
 
     /// <summary>Gets the batch on screen, or <see langword="null"/>.</summary>
     public UnhandledErrorBatch? Showing { get; private set; }
+
+    /// <summary>Gets how many errors are remembered as just closed.</summary>
+    internal int RememberedErrors => _closedAt.Count;
 
     /// <summary>
     /// Answers whether an exception is a cancellation that is no error: one while the application closes, or one
@@ -247,7 +272,7 @@ public sealed class UnhandledErrorPolicy
     }
 
     /// <summary>
-    /// The batch on screen was closed: each of its errors is not shown again for <see cref="RepeatWindow"/>.
+    /// The batch on screen was closed: each error it kept is not shown again for <see cref="RepeatWindow"/>.
     /// </summary>
     public void EndShow()
     {
@@ -259,6 +284,15 @@ public sealed class UnhandledErrorPolicy
         Showing = null;
 
         long now = _time.GetTimestamp();
+
+        // One closed longer ago than that would be shown again: there is nothing left to remember about it.
+        foreach ((string signature, long closed) in _closedAt)
+        {
+            if (_time.GetElapsedTime(closed, now) >= RepeatWindow)
+            {
+                _closedAt.Remove(signature);
+            }
+        }
 
         foreach (Exception error in batch.Errors)
         {

@@ -1,6 +1,6 @@
 # CODE-REVIEW-EBF1 — [Low] Error net grows without limit
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-ebf1-error-limit`
 **Run:** feature/2026-12-31-packages-review-release

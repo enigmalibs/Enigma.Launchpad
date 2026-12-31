@@ -156,6 +156,49 @@ public sealed class UnhandledErrorPolicyTests
         Assert.Equal("first", _policy.Pending?.Message);
     }
 
+    [Fact]
+    public void ALongBatch_DetailsItsFirstErrors_AndCountsTheOthers()
+    {
+        for (int index = 1; index <= 1000; index++)
+        {
+            _policy.Offer(Thrown($"error {index}."));
+        }
+
+        UnhandledErrorBatch batch = Assert.IsType<UnhandledErrorBatch>(_policy.Pending);
+
+        Assert.Equal(999, batch.More);
+        Assert.Equal(UnhandledErrorBatch.MaximumDetailed, batch.Errors.Count);
+        Assert.Contains("Error 20 of 1000", batch.Details, StringComparison.Ordinal);
+        Assert.Contains("error 20.", batch.Details, StringComparison.Ordinal);
+        Assert.DoesNotContain("error 21.", batch.Details, StringComparison.Ordinal);
+        Assert.EndsWith("The other 980 are not detailed here.", batch.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ABatchThatIsJustFull_SaysNothingOfOthers()
+    {
+        for (int index = 1; index <= UnhandledErrorBatch.MaximumDetailed; index++)
+        {
+            _policy.Offer(Thrown($"error {index}."));
+        }
+
+        Assert.DoesNotContain("not detailed here", _policy.Pending?.Details, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ErrorsClosedLongerAgoThanTheWindow_AreForgotten()
+    {
+        for (int index = 1; index <= 50; index++)
+        {
+            Assert.Equal(UnhandledErrorDecision.Queue, _policy.Offer(Thrown($"error {index}.")));
+            _policy.BeginShow();
+            _policy.EndShow();
+            _time.Advance(UnhandledErrorPolicy.RepeatWindow / 2);
+        }
+
+        Assert.Equal(2, _policy.RememberedErrors);
+    }
+
     /// <summary>
     /// An exception that has really been thrown, so it has a stack trace, always from the same place, so two of them
     /// with the same message are the same error.
