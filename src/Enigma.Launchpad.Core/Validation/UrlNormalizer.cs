@@ -35,7 +35,7 @@ public static class UrlNormalizer
             return false;
         }
 
-        if (!text.Contains("://", StringComparison.Ordinal))
+        if (!HasScheme(text))
         {
             if (HasForeignScheme(text))
             {
@@ -87,6 +87,17 @@ public static class UrlNormalizer
         address = parsed;
         error = null;
         return true;
+    }
+
+    /// <summary>
+    /// Whether text starts with a scheme and <c>://</c>. Further on, in a path, a query or a fragment, they belong to
+    /// another address that this one carries.
+    /// </summary>
+    private static bool HasScheme(string text)
+    {
+        int separator = text.IndexOf("://", StringComparison.Ordinal);
+
+        return (separator >= 0) && (text.AsSpan(0, separator).IndexOfAny('/', '?', '#') < 0);
     }
 
     /// <summary>

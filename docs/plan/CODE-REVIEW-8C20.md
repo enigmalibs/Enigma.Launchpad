@@ -1,6 +1,6 @@
 # CODE-REVIEW-8C20 — [Low] Addresses holding another address
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-8c20-nested-address`
 **Run:** feature/2026-12-31-packages-review-release
