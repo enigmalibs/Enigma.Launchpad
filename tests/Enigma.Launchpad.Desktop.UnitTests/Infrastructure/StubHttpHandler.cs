@@ -45,6 +45,19 @@ internal sealed class StubHttpHandler : HttpMessageHandler
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
     }
 
+    /// <summary>
+    /// A body that starts and then never ends, as a site that sends it a byte at a time.
+    /// </summary>
+    /// <param name="start">What arrives at once.</param>
+    /// <param name="mediaType">The declared type.</param>
+    /// <param name="stalled">Completed once the reader is waiting for more.</param>
+    public static HttpResponseMessage EndlessResponse(byte[] start, string mediaType, TaskCompletionSource stalled)
+    {
+        StreamContent content = new(new EndlessStream(start, stalled));
+        content.Headers.ContentType = new MediaTypeHeaderValue(mediaType);
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+    }
+
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -63,6 +76,24 @@ internal sealed class StubHttpHandler : HttpMessageHandler
     private sealed class UnseekableStream(byte[] buffer) : MemoryStream(buffer)
     {
         public override bool CanSeek => false;
+    }
+
+    private sealed class EndlessStream(byte[] start, TaskCompletionSource stalled) : MemoryStream(start)
+    {
+        public override bool CanSeek => false;
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            int read = await base.ReadAsync(buffer, cancellationToken);
+
+            if (read == 0)
+            {
+                stalled.TrySetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+
+            return read;
+        }
     }
 }
 

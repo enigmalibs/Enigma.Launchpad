@@ -39,7 +39,8 @@ public interface IWebsiteIconFetcher
 /// content type.
 /// </para>
 /// <para>
-/// Every request is bounded — in time, in size, in redirects — and carries no cookie and no credential. A site
+/// Every request is bounded — in time, its body included, in size, in redirects — and carries no cookie and no
+/// credential. A site
 /// that cannot be reached at all is not asked again for <c>/favicon.ico</c>.
 /// </para>
 /// </remarks>
@@ -71,15 +72,22 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
     /// </summary>
     internal const string PageAccept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
 
+    /// <summary>
+    /// How long one request may take, from asking to the last byte read.
+    /// </summary>
+    internal static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
+
     private readonly HttpClient _http;
+    private readonly TimeProvider _time;
     private readonly ILogger<WebsiteIconFetcher> _logger;
 
     /// <summary>
     /// Initialises a new instance with its own connection pool.
     /// </summary>
+    /// <param name="time">The clock requests are timed with.</param>
     /// <param name="logger">Where failures are reported.</param>
-    public WebsiteIconFetcher(ILogger<WebsiteIconFetcher> logger)
-        : this(CreateHandler(), logger)
+    public WebsiteIconFetcher(TimeProvider time, ILogger<WebsiteIconFetcher> logger)
+        : this(CreateHandler(), time, logger)
     {
     }
 
@@ -87,13 +95,17 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
     /// Initialises a new instance over a given handler, which it then owns.
     /// </summary>
     /// <param name="handler">Sends the requests.</param>
+    /// <param name="time">The clock requests are timed with.</param>
     /// <param name="logger">Where failures are reported.</param>
-    internal WebsiteIconFetcher(HttpMessageHandler handler, ILogger<WebsiteIconFetcher> logger)
+    internal WebsiteIconFetcher(HttpMessageHandler handler, TimeProvider time, ILogger<WebsiteIconFetcher> logger)
     {
         ArgumentNullException.ThrowIfNull(handler);
+        ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(10) };
+        // The client's own limit stops counting once the headers are there; GetAsync times the body as well.
+        _http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+        _time = time;
         _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Enigma.Launchpad", ProductVersion));
         _logger = logger;
     }
@@ -115,16 +127,11 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
 
         try
         {
-            using HttpRequestMessage request = new(HttpMethod.Get, site);
-            request.Headers.Accept.ParseAdd(PageAccept);
-            using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-
             // Links and /favicon.ico resolve against where the redirects ended, not where they started.
-            page = response.RequestMessage?.RequestUri ?? site;
+            (page, byte[]? html) = await GetAsync(site, PageAccept, MaxPageBytes, response => IsHtml(response.Content.Headers.ContentType), cancellationToken);
 
-            if (response.IsSuccessStatusCode && IsHtml(response.Content.Headers.ContentType))
+            if (html is not null)
             {
-                byte[] html = await ReadUpToAsync(response.Content, MaxPageBytes, cancellationToken);
                 string text = Encoding.UTF8.GetString(html, 0, Math.Min(html.Length, MaxPageBytes));
                 declared.AddRange(FaviconLinks.FindLinked(text, page));
                 manifest = FaviconLinks.FindManifest(text, page);
@@ -204,6 +211,29 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
         => exception is HttpRequestException or IOException
             || ((exception is OperationCanceledException) && !cancellationToken.IsCancellationRequested);
 
+    // Gets an address under one time limit, headers and body together. There is no body when the answer is an error or
+    // one the caller does not want; a body longer than the limit is read just past it, for the caller to tell.
+    private async Task<(Uri Address, byte[]? Body)> GetAsync(
+        Uri address,
+        string accept,
+        int limit,
+        Predicate<HttpResponseMessage> wanted,
+        CancellationToken cancellationToken)
+    {
+        using CancellationTokenSource timeout = new(RequestTimeout, _time);
+        using CancellationTokenSource either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        using HttpRequestMessage request = new(HttpMethod.Get, address);
+        request.Headers.Accept.ParseAdd(accept);
+
+        using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, either.Token);
+
+        byte[]? body = response.IsSuccessStatusCode && wanted(response)
+            ? await ReadUpToAsync(response.Content, limit, either.Token)
+            : null;
+
+        return (response.RequestMessage?.RequestUri ?? address, body);
+    }
+
     // Reads until the end or just past a limit, so an oversized body is never held whole.
     private static async Task<byte[]> ReadUpToAsync(HttpContent content, int limit, CancellationToken cancellationToken)
     {
@@ -225,19 +255,15 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
     {
         try
         {
-            using HttpRequestMessage request = new(HttpMethod.Get, manifest);
-            request.Headers.Accept.ParseAdd("application/manifest+json,application/json;q=0.9,*/*;q=0.8");
-            using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            (Uri address, byte[]? json) = await GetAsync(
+                manifest,
+                "application/manifest+json,application/json;q=0.9,*/*;q=0.8",
+                MaxManifestBytes,
+                response => !(response.Content.Headers.ContentLength > MaxManifestBytes),
+                cancellationToken);
 
-            if (!response.IsSuccessStatusCode || (response.Content.Headers.ContentLength > MaxManifestBytes))
-            {
-                return [];
-            }
-
-            byte[] json = await ReadUpToAsync(response.Content, MaxManifestBytes, cancellationToken);
-
-            return json.Length <= MaxManifestBytes
-                ? FaviconLinks.ReadManifest(Encoding.UTF8.GetString(json), response.RequestMessage?.RequestUri ?? manifest)
+            return json is { Length: <= MaxManifestBytes }
+                ? FaviconLinks.ReadManifest(Encoding.UTF8.GetString(json), address)
                 : [];
         }
         catch (Exception exception) when (IsNetworkFailure(exception, cancellationToken))
@@ -251,18 +277,14 @@ public sealed class WebsiteIconFetcher : IWebsiteIconFetcher, IDisposable
     {
         try
         {
-            using HttpRequestMessage request = new(HttpMethod.Get, address);
-            request.Headers.Accept.ParseAdd("image/*");
-            using HttpResponseMessage response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            (_, byte[]? icon) = await GetAsync(
+                address,
+                "image/*",
+                MaxIconBytes,
+                response => !(response.Content.Headers.ContentLength > MaxIconBytes),
+                cancellationToken);
 
-            if (!response.IsSuccessStatusCode || (response.Content.Headers.ContentLength > MaxIconBytes))
-            {
-                return null;
-            }
-
-            byte[] icon = await ReadUpToAsync(response.Content, MaxIconBytes, cancellationToken);
-
-            return (icon.Length <= MaxIconBytes) && IsImage(icon) ? icon : null;
+            return (icon is { Length: <= MaxIconBytes }) && IsImage(icon) ? icon : null;
         }
         catch (Exception exception) when (IsNetworkFailure(exception, cancellationToken))
         {

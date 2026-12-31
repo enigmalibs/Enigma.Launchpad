@@ -17,10 +17,11 @@ public sealed class WebsiteIconFetcherTests : IDisposable
     private const string Site = "https://example.com/";
 
     private readonly StubHttpHandler _http = new();
+    private readonly ManualTimeProvider _time = new();
     private readonly RecordingLogger<WebsiteIconFetcher> _logger = new();
     private readonly WebsiteIconFetcher _fetcher;
 
-    public WebsiteIconFetcherTests() => _fetcher = new WebsiteIconFetcher(_http, _logger);
+    public WebsiteIconFetcherTests() => _fetcher = new WebsiteIconFetcher(_http, _time, _logger);
 
     public void Dispose() => _fetcher.Dispose();
 
@@ -132,6 +133,52 @@ public sealed class WebsiteIconFetcherTests : IDisposable
 
         Assert.Null(await FetchAsync());
         Assert.Equal([Site], RequestedAddresses());
+    }
+
+    [Fact]
+    public async Task APageThatNeverEnds_IsGivenUpAtTheLimit()
+    {
+        TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _http.Answer(Site, _ => StubHttpHandler.EndlessResponse(Encoding.UTF8.GetBytes("<html>"), "text/html", stalled));
+
+        Task<byte[]?> fetch = FetchAsync();
+        await stalled.Task;
+        _time.Advance(WebsiteIconFetcher.RequestTimeout - TimeSpan.FromSeconds(1));
+        Assert.False(fetch.IsCompleted);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Null(await fetch);
+        Assert.Equal([Site], RequestedAddresses());
+    }
+
+    [Fact]
+    public async Task AnIconThatNeverEnds_GivesWayToTheNext()
+    {
+        TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        byte[] favicon = ImageBytes.Ico(1);
+        _http.Html(Site, """<link rel="icon" href="/slow.png">""");
+        _http.Answer("https://example.com/slow.png", _ => StubHttpHandler.EndlessResponse(ImageBytes.Png(1), "image/png", stalled));
+        _http.Answer("https://example.com/favicon.ico", favicon, "image/x-icon");
+
+        Task<byte[]?> fetch = FetchAsync();
+        await stalled.Task;
+        _time.Advance(WebsiteIconFetcher.RequestTimeout);
+
+        Assert.Equal(favicon, await fetch);
+    }
+
+    [Fact]
+    public async Task TheCallersCancellation_WhileABodyIsRead_IsNotAnAnswer()
+    {
+        TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using CancellationTokenSource caller = new();
+        _http.Answer(Site, _ => StubHttpHandler.EndlessResponse(Encoding.UTF8.GetBytes("<html>"), "text/html", stalled));
+
+        Task<byte[]?> fetch = _fetcher.FetchAsync(new Uri(Site), caller.Token);
+        await stalled.Task;
+        await caller.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => fetch);
     }
 
     [Fact]
