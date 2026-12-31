@@ -40,9 +40,9 @@ public static class ServiceCollectionExtensions
         /// Registers the window, the pages and their ViewModels.
         /// </summary>
         /// <remarks>
-        /// Views are transient and ViewModels singletons on purpose: navigating back to a page builds a
-        /// fresh control but re-attaches the ViewModel it had, so the page keeps its state while the
-        /// visual tree does not leak.
+        /// The pages' views are transient and ViewModels singletons on purpose: navigating back to a page
+        /// builds a fresh control but re-attaches the ViewModel it had, so the page keeps its state while
+        /// the visual tree does not leak. The application has one main window, so that is a singleton too.
         /// </remarks>
         /// <returns>The same collection, so calls can be chained.</returns>
         public IServiceCollection AddLaunchpadApp()
@@ -67,7 +67,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<ILaunchpadSession, LaunchpadSession>();
             services.AddSingleton<ThemeApplier>();
 
-            services.AddTransient<MainWindow>();
+            services.AddSingleton<MainWindow>();
             services.AddSingleton<MainWindowViewModel>();
             services.AddSingleton<ProfileSwitcherViewModel>();
 

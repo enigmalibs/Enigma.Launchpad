@@ -1,6 +1,6 @@
 # CODE-REVIEW-37E4 — [Low] Main window registered transient
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-37e4-window-lifetime`
 **Run:** feature/2026-12-31-packages-review-release

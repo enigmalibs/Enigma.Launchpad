@@ -3,7 +3,9 @@ using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Launchpad.Desktop.UnitTests.Infrastructure;
 using Enigma.Launchpad.Desktop.ViewModels.Pages;
+using Enigma.Launchpad.Desktop.Views;
 using Enigma.Launchpad.Desktop.Views.Pages;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Enigma.Launchpad.Desktop.UnitTests;
@@ -14,6 +16,15 @@ public sealed class MainWindowTests
     private readonly HeadlessAvaloniaFixture _fixture;
 
     public MainWindowTests(HeadlessAvaloniaFixture fixture) => _fixture = fixture;
+
+    [Fact]
+    public void TheContainer_KeepsOneMainWindow()
+        => _fixture.Run(() =>
+        {
+            using WindowHarness harness = new();
+
+            Assert.Same(harness.Window, harness.Provider.GetRequiredService<MainWindow>());
+        });
 
     [Fact]
     public void MainWindow_ShowsOnlyTheWorkspaces_AndOpensThem()
