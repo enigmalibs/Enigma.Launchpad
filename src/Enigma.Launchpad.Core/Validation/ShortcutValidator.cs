@@ -250,6 +250,13 @@ public sealed class ShortcutValidator : IShortcutValidator
             return false;
         }
 
+        // A paste can bring one, and resolving such a path throws.
+        if (path.Contains('\0', StringComparison.Ordinal))
+        {
+            error = "This path has a character that no path can hold.";
+            return false;
+        }
+
         if (!Path.IsPathFullyQualified(path))
         {
             error = "Enter a full path, starting from the drive or the root.";

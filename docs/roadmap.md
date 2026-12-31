@@ -97,7 +97,7 @@
 | CODE-REVIEW-E247 | [Medium] UI tests wait fixed delays      | DONE   | docs/plan/CODE-REVIEW-E247.md |
 | CODE-REVIEW-A4B8 | [Medium] Oversized page ViewModels       | DONE   | docs/plan/CODE-REVIEW-A4B8.md |
 | CODE-REVIEW-8C20 | [Low] Addresses holding another address  | DONE   | docs/plan/CODE-REVIEW-8C20.md |
-| CODE-REVIEW-9C04 | [Low] NUL in a typed path throws         | TODO   | docs/plan/CODE-REVIEW-9C04.md |
+| CODE-REVIEW-9C04 | [Low] NUL in a typed path throws         | DONE   | docs/plan/CODE-REVIEW-9C04.md |
 | CODE-REVIEW-98AD | [Low] First Enter after a drag ignored   | TODO   | docs/plan/CODE-REVIEW-98AD.md |
 | CODE-REVIEW-EBF1 | [Low] Error net grows without limit      | TODO   | docs/plan/CODE-REVIEW-EBF1.md |
 | CODE-REVIEW-392D | [Low] Iconless sites asked every start   | TODO   | docs/plan/CODE-REVIEW-392D.md |

@@ -1,6 +1,6 @@
 # CODE-REVIEW-9C04 — [Low] NUL in a typed path throws
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-9c04-nul-path`
 **Run:** feature/2026-12-31-packages-review-release
