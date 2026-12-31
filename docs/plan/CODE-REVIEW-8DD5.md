@@ -1,6 +1,6 @@
 # CODE-REVIEW-8DD5 — [Medium] Alt+Left acts behind a dialog
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-8dd5-back-hotkey`
 **Run:** feature/2026-12-31-packages-review-release

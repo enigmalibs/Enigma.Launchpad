@@ -57,6 +57,12 @@ public partial class WorkspacePageView : UserControl
     /// </summary>
     private const double DragThreshold = 4;
 
+    /// <summary>
+    /// What leaves the workspace, as in a browser.
+    /// </summary>
+    private static readonly KeyGesture BackKey = new(Key.Left, KeyModifiers.Alt);
+
+    private TopLevel? _window;
     private object? _dragCandidate;
     private PointerPressedEventArgs? _dragTrigger;
     private Point _dragOrigin;
@@ -85,6 +91,24 @@ public partial class WorkspacePageView : UserControl
     }
 
     private WorkspacePageViewModel? Page => DataContext as WorkspacePageViewModel;
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+
+        // On the window, and before the focused control: the key works wherever the focus is.
+        _window = TopLevel.GetTopLevel(this);
+        _window?.AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _window?.RemoveHandler(KeyDownEvent, OnWindowKeyDown);
+        _window = null;
+        base.OnDetachedFromVisualTree(e);
+    }
 
     /// <summary>
     /// Finds what a drop at a point of the page lands on, and acts on it.
@@ -272,6 +296,18 @@ public partial class WorkspacePageView : UserControl
         }
 
         return sizes;
+    }
+
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        // Not a button's HotKey, which would act behind an open form and take away the page the form is for.
+        if (e.Handled || !BackKey.Matches(e) || !IsEffectivelyVisible || (sender is MainWindow { HostDialog.IsOpen: true }))
+        {
+            return;
+        }
+
+        Page?.BackCommand.Execute(null);
+        e.Handled = true;
     }
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
