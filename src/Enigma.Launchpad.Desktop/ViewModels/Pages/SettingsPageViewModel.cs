@@ -27,6 +27,7 @@ public sealed record ThemeOption(ThemePreference Value, string Label);
 public sealed class SettingsPageViewModel : ObservableObject
 {
     private readonly ISettingsService _settings;
+    private readonly IAppPaths _paths;
     private readonly IShortcutActions _actions;
 
     /// <summary>
@@ -44,8 +45,8 @@ public sealed class SettingsPageViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(about);
 
         _settings = settings;
+        _paths = paths;
         _actions = actions;
-        DataDirectory = paths.DataDirectory;
 
         _settings.Changed += OnSettingsChanged;
         OpenDataFolderCommand = new RelayCommand(OnOpenDataFolder);
@@ -90,7 +91,7 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// <summary>
     /// Gets the folder holding the user's shortcuts and settings.
     /// </summary>
-    public string DataDirectory { get; }
+    public string DataDirectory => _paths.DataDirectory;
 
     /// <summary>
     /// Gets the version of the running application, without the source revision the SDK appends.
@@ -107,7 +108,12 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// </summary>
     public AsyncRelayCommand OpenAboutCommand { get; }
 
-    private void OnOpenDataFolder() => _actions.OpenFolder(DataDirectory);
+    private void OnOpenDataFolder()
+    {
+        // Nothing may have been saved yet. A folder that cannot be created is reported as one that is not there.
+        _paths.TryCreateDataDirectory();
+        _actions.OpenFolder(DataDirectory);
+    }
 
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
     {

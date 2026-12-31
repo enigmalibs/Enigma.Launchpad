@@ -22,7 +22,7 @@ public sealed class WorkspacesPageViewModelTests
     public WorkspacesPageViewModelTests()
     {
         _session = new LaunchpadSession(_store, new RecordingNotifications(), NullLogger<LaunchpadSession>.Instance);
-        _page = new WorkspacesPageViewModel(_session, new ShortcutValidator(), _dialogs, new RecordingShortcutActions(), new FakeShortcutIcons(), new RecordingNotifications());
+        _page = CreatePage(_session, _dialogs);
     }
 
     private WorkspaceItemViewModel Dev => _page.Workspaces.Single(workspace => workspace.Title == "Dev");
@@ -355,10 +355,17 @@ public sealed class WorkspacesPageViewModelTests
     public void Summarise_CountsInWords(int groups, int shortcuts, string expected)
         => Assert.Equal(expected, WorkspaceItemViewModel.Summarise(groups, shortcuts));
 
+    private static WorkspacesPageViewModel CreatePage(LaunchpadSession session, ScriptedDialogs dialogs)
+        => new(
+            session,
+            new ShortcutValidator(),
+            dialogs,
+            Pages.OpenWorkspaces(session, dialogs, new RecordingShortcutActions(), new FakeShortcutIcons(), new RecordingNotifications()));
+
     private static async Task<WorkspacesPageViewModel> EmptyPageAsync()
     {
         LaunchpadSession session = new(new FakeLaunchpadStore(), new RecordingNotifications(), NullLogger<LaunchpadSession>.Instance);
-        WorkspacesPageViewModel page = new(session, new ShortcutValidator(), new ScriptedDialogs(), new RecordingShortcutActions(), new FakeShortcutIcons(), new RecordingNotifications());
+        WorkspacesPageViewModel page = CreatePage(session, new ScriptedDialogs());
         await page.OnAppearingAsync();
         return page;
     }

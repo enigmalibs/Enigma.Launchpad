@@ -15,12 +15,17 @@ namespace Enigma.Launchpad.Core.Persistence;
 /// A plain <c>File.WriteAllText</c> truncates the file and then fills it: a crash, a full disk or a
 /// second instance reading in between leaves a partial document, which the next start would take for
 /// a corrupt one. The new contents are written to a temporary file beside the target instead — in the
-/// same directory, so the final move is a rename on the same volume — and then moved over it.
+/// same directory, so the final move is a rename on the same volume — flushed to the disk, and then moved
+/// over it. Without the flush, a power cut could keep the rename and lose the contents.
 /// </para>
 /// <para>
 /// Windows refuses that move while another handle holds the target open for reading, for the
 /// microseconds another instance takes to load it. The move is retried briefly then, rather than
 /// losing the write; elsewhere a rename over an open file simply succeeds.
+/// </para>
+/// <para>
+/// A symbolic link is written through, as a plain write would: the file it leads to is replaced and the link stays.
+/// On Linux and macOS the new file keeps the permissions of the one it replaces.
 /// </para>
 /// </remarks>
 public static class AtomicFile
@@ -44,10 +49,7 @@ public static class AtomicFile
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(contents);
 
-        return WriteThroughTemporaryAsync(
-            path,
-            (temporary, token) => File.WriteAllTextAsync(temporary, contents, new UTF8Encoding(false), token),
-            cancellationToken);
+        return WriteThroughTemporaryAsync(path, new UTF8Encoding(false).GetBytes(contents), cancellationToken);
     }
 
     /// <summary>
@@ -62,30 +64,68 @@ public static class AtomicFile
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(contents);
 
-        return WriteThroughTemporaryAsync(
-            path,
-            (temporary, token) => File.WriteAllBytesAsync(temporary, contents, token),
-            cancellationToken);
+        return WriteThroughTemporaryAsync(path, contents, cancellationToken);
     }
 
     /// <summary>
     /// Writes the new contents beside the target, then moves them over it.
     /// </summary>
-    private static async Task WriteThroughTemporaryAsync(
-        string path,
-        Func<string, CancellationToken, Task> write,
-        CancellationToken cancellationToken)
+    private static async Task WriteThroughTemporaryAsync(string path, byte[] contents, CancellationToken cancellationToken)
     {
-        string temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+        string target = ResolveLinks(path);
+        string temporary = $"{target}.{Guid.NewGuid():N}.tmp";
 
         try
         {
-            await write(temporary, cancellationToken).ConfigureAwait(false);
-            await ReplaceAsync(temporary, path, cancellationToken).ConfigureAwait(false);
+            await WriteToDiskAsync(temporary, contents, cancellationToken).ConfigureAwait(false);
+            CopyPermissions(target, temporary);
+            await ReplaceAsync(temporary, target, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
             DeleteQuietly(temporary);
+        }
+    }
+
+    /// <summary>
+    /// The file a path leads to once every symbolic link is followed, whether that file exists or not.
+    /// </summary>
+    private static string ResolveLinks(string path)
+        => new FileInfo(path).LinkTarget is null
+            ? path
+            : File.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
+
+    /// <summary>
+    /// Gives the new file the permissions of the one it is about to replace, if there is one.
+    /// </summary>
+    private static void CopyPermissions(string from, string to)
+    {
+        if (OperatingSystem.IsWindows() || !File.Exists(from))
+        {
+            return;
+        }
+
+        UnixFileMode mode = File.GetUnixFileMode(from);
+
+        // Only when they differ: a drive without permissions of its own refuses the change, and shows the same ones
+        // for every file.
+        if (File.GetUnixFileMode(to) != mode)
+        {
+            File.SetUnixFileMode(to, mode);
+        }
+    }
+
+    /// <summary>
+    /// Writes a new file and waits until the disk itself has it, not only the system's cache.
+    /// </summary>
+    private static async Task WriteToDiskAsync(string path, byte[] contents, CancellationToken cancellationToken)
+    {
+        FileStream file = new(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 0, FileOptions.Asynchronous);
+
+        await using (file.ConfigureAwait(false))
+        {
+            await file.WriteAsync(contents, cancellationToken).ConfigureAwait(false);
+            file.Flush(flushToDisk: true);
         }
     }
 

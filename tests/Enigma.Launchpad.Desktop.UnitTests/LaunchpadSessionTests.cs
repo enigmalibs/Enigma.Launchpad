@@ -112,6 +112,38 @@ public sealed class LaunchpadSessionTests
     }
 
     [Fact]
+    public async Task AFailedSave_IsTriedAgainByTheFlush_AndSaidOnce()
+    {
+        await _session.LoadAsync();
+        _store.SaveFailure = new IOException("Disk full.");
+        _session.UpdateGroups(WorkspaceId, []);
+
+        await _session.FlushAsync();
+        await _session.FlushAsync();
+
+        Assert.Empty(_store.Saved);
+        Assert.Single(_notifications.Shown);
+
+        _store.SaveFailure = null;
+        await _session.FlushAsync();
+
+        Assert.Empty(Assert.Single(_store.Saved).ActiveProfile.Workspaces[0].Groups);
+        Assert.Single(_notifications.Shown);
+    }
+
+    [Fact]
+    public async Task AFlushAfterASaveThatWorked_WritesNothingMore()
+    {
+        await _session.LoadAsync();
+        _session.UpdateGroups(WorkspaceId, []);
+
+        await _session.FlushAsync();
+        await _session.FlushAsync();
+
+        Assert.Single(_store.Saved);
+    }
+
+    [Fact]
     public async Task AFailedSave_IsReported_AndTheNextOneStillRuns()
     {
         await _session.LoadAsync();

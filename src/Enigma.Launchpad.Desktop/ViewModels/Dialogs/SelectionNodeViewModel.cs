@@ -46,9 +46,16 @@ public sealed class SelectionNodeViewModel : ObservableObject
     public string Title { get; }
 
     /// <summary>
-    /// Gets what is shown beside the name — a shortcut's target, how many shortcuts a group holds — if anything.
+    /// Gets what is shown beside the name — a shortcut's target and arguments, how many shortcuts a group holds — if
+    /// anything.
     /// </summary>
     public string? Detail { get; }
+
+    /// <summary>
+    /// Gets everything a shortcut starts, and its description, none of it cut short: what someone else's file would
+    /// add can be read before it is accepted. <see langword="null"/> for a workspace or a group.
+    /// </summary>
+    public string? ToolTip => Shortcut is null ? null : ShortcutTexts.ToolTip(Shortcut);
 
     /// <summary>
     /// Gets the line's icon.
@@ -135,7 +142,7 @@ public sealed class SelectionNodeViewModel : ObservableObject
 
             foreach (Shortcut shortcut in group.Shortcuts)
             {
-                groupNode._children.Add(new SelectionNodeViewModel(shortcut.Name, shortcut.Target, glyph, groupNode, selectionChanged)
+                groupNode._children.Add(new SelectionNodeViewModel(shortcut.Name, ShortcutTexts.Command(shortcut), glyph, groupNode, selectionChanged)
                 {
                     Shortcut = shortcut,
                 });

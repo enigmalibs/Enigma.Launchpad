@@ -2,6 +2,7 @@ using System;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.Launchpad.Core.DependencyInjection;
 using Enigma.Launchpad.Core.Settings;
@@ -72,6 +73,15 @@ public partial class App : Application
 
             desktop.MainWindow = window;
             desktop.Exit += OnExit;
+
+            CloseWhenStopping(services.GetRequiredService<IHostApplicationLifetime>(), () =>
+            {
+                // Closing the window stops the host as well, and leaves nothing to close.
+                if (_host is not null)
+                {
+                    desktop.Shutdown();
+                }
+            });
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -140,6 +150,20 @@ public partial class App : Application
     }
 
     /// <summary>
+    /// Closes the application when its host is asked to stop: the host takes over SIGTERM and Ctrl+C, which would
+    /// otherwise end the process, and only announces them.
+    /// </summary>
+    /// <param name="lifetime">The host's lifetime.</param>
+    /// <param name="close">Closes the application; called on the UI thread, once whatever runs on it has finished.</param>
+    internal static void CloseWhenStopping(IHostApplicationLifetime lifetime, Action close)
+    {
+        ArgumentNullException.ThrowIfNull(lifetime);
+        ArgumentNullException.ThrowIfNull(close);
+
+        lifetime.ApplicationStopping.Register(() => Dispatcher.UIThread.Post(close));
+    }
+
+    /// <summary>
     /// Hands the window's host controls and storage provider to the Enigma services. Must run before the
     /// window is shown: a service whose host is still unregistered throws the moment a page uses it.
     /// </summary>
@@ -175,13 +199,40 @@ public partial class App : Application
         // below.
         host.Services.GetRequiredService<IUnhandledErrorReporter>().ShutdownStarted();
         UnhandledExceptionHooks.Detach();
+        ShutDown(host);
+    }
 
-        // The process is tearing down and no message pump remains, so blocking here is correct. The session and
-        // the settings save on the thread pool, never on the UI thread, so waiting for their last saves cannot
-        // deadlock.
-        host.Services.GetRequiredService<ILaunchpadSession>().FlushAsync().GetAwaiter().GetResult();
-        host.Services.GetRequiredService<ISettingsService>().FlushAsync().GetAwaiter().GetResult();
-        host.StopAsync().GetAwaiter().GetResult();
+    /// <summary>
+    /// Waits for the last saves, then stops and disposes the host. Each step runs whatever became of the one before:
+    /// shortcuts that cannot be saved must not cost the settings theirs.
+    /// </summary>
+    /// <param name="host">The application's host.</param>
+    /// <remarks>
+    /// The process is tearing down and no message pump remains, so blocking here is correct. The session and the
+    /// settings save on the thread pool, never on the UI thread, so waiting for their last saves cannot deadlock.
+    /// </remarks>
+    internal static void ShutDown(IHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+
+        ILogger logger = host.Services.GetRequiredService<ILogger<App>>();
+
+        Try("saving the shortcuts", () => host.Services.GetRequiredService<ILaunchpadSession>().FlushAsync().GetAwaiter().GetResult());
+        Try("saving the settings", () => host.Services.GetRequiredService<ISettingsService>().FlushAsync().GetAwaiter().GetResult());
+        Try("stopping the host", () => host.StopAsync().GetAwaiter().GetResult());
         host.Dispose();
+
+        void Try(string step, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                // Nothing is left to show it on; the steps after this one still matter.
+                logger.LogError(exception, "Closing the application: {Step} failed", step);
+            }
+        }
     }
 }

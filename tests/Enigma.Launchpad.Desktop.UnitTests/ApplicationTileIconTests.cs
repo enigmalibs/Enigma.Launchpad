@@ -79,7 +79,7 @@ public sealed class ApplicationTileIconTests
     }
 
     [Fact]
-    public async Task IconsFoundWhileThePageIsBuilt_AreSavedOnce_WithEveryGroup()
+    public async Task IconsFoundWhileThePageIsBuilt_AreSaved_WithEveryGroup()
     {
         Shortcut git = PageHarness.Shortcut("Git", @"C:\Tools\git.exe");
         PageHarness harness = new(PageHarness.WithShortcuts(
@@ -92,8 +92,11 @@ public sealed class ApplicationTileIconTests
         await harness.LoadAsync();
         ShortcutGroup[] saved = await harness.SavedApplicationsAsync();
 
-        Assert.Single(harness.Store.Saved);
-        Assert.Equal(["Dev tools", "Source control", "Empty"], saved.Select(group => group.Name));
+        // One write takes both icons, unless it began between the two: never a write without a group still to be built.
+        Assert.InRange(harness.Store.Saved.Count, 1, 2);
+        Assert.All(harness.Store.Saved, data => Assert.Equal(
+            ["Dev tools", "Source control", "Empty"],
+            data.ActiveProfile.Workspaces[0].Groups.Select(group => group.Name)));
         Assert.Equal(FakeShortcutIcons.FoundIcon(CodePath), saved[0].Shortcuts[0].Icon);
         Assert.Equal(FakeShortcutIcons.FoundIcon(git.Target), saved[1].Shortcuts[0].Icon);
     }

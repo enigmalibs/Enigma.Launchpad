@@ -183,6 +183,24 @@ public sealed class ShortcutValidatorTests
             "Enter a full path, or a command found on the PATH.",
             _validator.ValidateTarget(ShortcutKind.Application, Path.Combine("relative", "tool.exe")).Error);
 
+    [Theory]
+    [InlineData(ShortcutKind.Application)]
+    [InlineData(ShortcutKind.Directory)]
+    [InlineData(ShortcutKind.Document)]
+    public void ValidateTarget_RefusesAPathWithANulCharacter(ShortcutKind kind)
+        => Assert.Equal(
+            "This path has a character that no path can hold.",
+            _validator.ValidateTarget(kind, Path.Combine(Path.GetTempPath(), "to\0ol")).Error);
+
+    [Theory]
+    [InlineData(ShortcutKind.Application, "to\0ol")]
+    [InlineData(ShortcutKind.Directory, "to\0ol")]
+    [InlineData(ShortcutKind.Document, "\0")]
+    [InlineData(ShortcutKind.Url, "exam\0ple.com")]
+    [InlineData(ShortcutKind.Url, "https://example.com/\0")]
+    public void ValidateTarget_WithANulCharacterAnywhere_DoesNotThrow(ShortcutKind kind, string target)
+        => Assert.Null(Record.Exception(() => _validator.ValidateTarget(kind, target)));
+
     [Fact]
     public void ValidateTarget_RefusesAnEmptyDirectory()
         => Assert.Equal("Enter a path.", _validator.ValidateTarget(ShortcutKind.Directory, "  ").Error);

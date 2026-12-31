@@ -40,6 +40,9 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
 
             Assert.Equal(UnhandledErrorReporter.Title, host.Title);
             Assert.NotNull(host.IconData);
+            Assert.True(host.TryFindResource("EnigmaWarningBrush", out object? warning));
+            Assert.NotNull(warning);
+            Assert.Same(warning, host.IconBrush);
             Assert.Equal("Close", host.CloseButtonText);
             Assert.Equal(DefaultButton.Close, host.DefaultButton);
             Assert.Null(host.PrimaryButtonText);
@@ -82,7 +85,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
             source.Cancel();
 
             Reporter(harness).Report(new OperationCanceledException(source.Token), UnhandledErrorSource.FireAndForget);
-            await Task.Delay(50);
+            await WindowHarness.SettleAsync();
 
             Assert.False(harness.Window.HostDialog.IsOpen);
             Assert.All(_logger.Entries, entry => Assert.Equal(LogLevel.Debug, entry.Level));
@@ -101,7 +104,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
             object? asked = host.Content;
 
             Reporter(harness).Report(new InvalidOperationException("while asking"), UnhandledErrorSource.Dispatcher);
-            await Task.Delay(50);
+            await WindowHarness.SettleAsync();
             Assert.Same(asked, host.Content);
 
             await host.HideAsync().WaitAsync(TimeSpan.FromSeconds(10));
@@ -124,7 +127,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
                 _logger);
 
             early.Report(new InvalidOperationException("at startup"), UnhandledErrorSource.Startup);
-            await Task.Delay(50);
+            await WindowHarness.SettleAsync();
             Assert.False(host.IsOpen);
 
             early.RegisterHost(host);
@@ -150,6 +153,17 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
             string copied = Assert.Single(_clipboard.Texts);
             Assert.Equal(model.Details, copied);
             Assert.StartsWith("System.InvalidOperationException: copy me", copied, StringComparison.Ordinal);
+            Assert.False(model.HasCopyFailed);
+
+            // A busy clipboard is said in the dialog itself, not counted as one more error.
+            _clipboard.IsBusy = true;
+            await model.CopyDetailsCommand.ExecuteAsync(null);
+            Assert.True(model.HasCopyFailed);
+            Assert.False(model.HasMore);
+
+            _clipboard.IsBusy = false;
+            await model.CopyDetailsCommand.ExecuteAsync(null);
+            Assert.False(model.HasCopyFailed);
 
             await host.HideAsync().WaitAsync(TimeSpan.FromSeconds(10));
         });
@@ -167,10 +181,16 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
     {
         public List<string> Texts { get; } = [];
 
-        public Task SetTextAsync(string text)
+        public bool IsBusy { get; set; }
+
+        public Task<bool> TrySetTextAsync(string text)
         {
-            Texts.Add(text);
-            return Task.CompletedTask;
+            if (!IsBusy)
+            {
+                Texts.Add(text);
+            }
+
+            return Task.FromResult(!IsBusy);
         }
     }
 }

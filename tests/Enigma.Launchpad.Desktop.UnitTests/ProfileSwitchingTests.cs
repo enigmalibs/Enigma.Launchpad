@@ -175,7 +175,7 @@ public sealed class ProfileSwitchingTests
     // The Workspaces page, with the first workspace of the profile in use open in its place.
     private static async Task<WorkspacesPageViewModel> OpenFirstAsync(PageHarness harness)
     {
-        WorkspacesPageViewModel list = new(harness.Session, new ShortcutValidator(), harness.Dialogs, harness.Actions, harness.Icons, harness.Notifications);
+        WorkspacesPageViewModel list = harness.CreateList();
         await list.OnAppearingAsync();
         list.Workspaces[0].OpenCommand.Execute(null);
         return list;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Enigma.Launchpad.Core.Diagnostics;
@@ -81,6 +82,19 @@ public sealed class SettingsPageViewModelTests : IDisposable
 
         Assert.Equal([_data.Path], _actions.OpenedFolders);
         Assert.Equal(_data.Path, _page.DataDirectory);
+    }
+
+    [Fact]
+    public void OpenDataFolder_CreatesItFirst_WhenNothingWasSavedYet()
+    {
+        string missing = Path.Combine(_data.Path, "not", "yet");
+        SettingsPageViewModel page = new(_settings, new AppPaths(missing), _actions, _about);
+        Assert.False(Directory.Exists(missing));
+
+        page.OpenDataFolderCommand.Execute(null);
+
+        Assert.True(Directory.Exists(missing));
+        Assert.Equal([missing], _actions.OpenedFolders);
     }
 
     [Fact]

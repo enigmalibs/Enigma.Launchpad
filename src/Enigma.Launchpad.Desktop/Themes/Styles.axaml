@@ -6,6 +6,13 @@
   <!-- Application-wide styles. Merged after FluentTheme so these win, and written against the
        Enigma* brushes so they follow the theme variant. -->
 
+  <!-- The colours the Enigma* brushes have no name for. The same in both variants: the accent and the red they are
+       written on are, and a shadow is dark everywhere. -->
+  <Styles.Resources>
+    <SolidColorBrush x:Key="LaunchpadOnColourBrush" Color="White" />
+    <BoxShadows x:Key="LaunchpadLiftedShadow">0 6 18 0 #50000000</BoxShadows>
+  </Styles.Resources>
+
   <!--
     The icon scale: an icon takes its size from the role it plays, so the application has one scale
     rather than a number per icon.
@@ -148,7 +155,7 @@
   <Style Selector="Border.activeBadge > TextBlock">
     <Setter Property="FontSize" Value="11" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource LaunchpadOnColourBrush}" />
   </Style>
 
   <!-- A section's title on the settings page, above its cards. -->
@@ -485,11 +492,11 @@
   </Style>
 
   <Style Selector="ContentControl.ghost Border.groupCard">
-    <Setter Property="BoxShadow" Value="0 6 18 0 #50000000" />
+    <Setter Property="BoxShadow" Value="{DynamicResource LaunchpadLiftedShadow}" />
   </Style>
 
   <Style Selector="ContentControl.ghost Button.tile /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BoxShadow" Value="0 6 18 0 #50000000" />
+    <Setter Property="BoxShadow" Value="{DynamicResource LaunchpadLiftedShadow}" />
   </Style>
 
   <Style Selector="ContentControl.ghost Button.tile.dragging">
@@ -550,17 +557,17 @@
   <!-- A question whose answer deletes something confirms in red (LaunchpadDialogs.DangerClass). -->
   <Style Selector="contentDialog|ContentDialog.danger /template/ Button#PART_PrimaryButton">
     <Setter Property="Background" Value="{DynamicResource EnigmaErrorBrush}" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource LaunchpadOnColourBrush}" />
   </Style>
 
   <Style Selector="contentDialog|ContentDialog.danger /template/ Button#PART_PrimaryButton /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource EnigmaErrorBrush}" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource LaunchpadOnColourBrush}" />
   </Style>
 
   <Style Selector="contentDialog|ContentDialog.danger /template/ Button#PART_PrimaryButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource EnigmaErrorBrush}" />
-    <Setter Property="Foreground" Value="White" />
+    <Setter Property="Foreground" Value="{DynamicResource LaunchpadOnColourBrush}" />
     <Setter Property="Opacity" Value="0.9" />
   </Style>
 </Styles>

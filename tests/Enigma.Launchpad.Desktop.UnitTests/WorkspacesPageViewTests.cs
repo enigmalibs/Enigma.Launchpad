@@ -1,12 +1,14 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Enigma.Icons.Avalonia;
 using Enigma.Launchpad.Core.Shortcuts;
+using Enigma.Launchpad.Core.Validation;
 using Enigma.Launchpad.Desktop.Services;
 using Enigma.Launchpad.Desktop.UnitTests.Infrastructure;
 using Enigma.Launchpad.Desktop.ViewModels.Dialogs;
@@ -101,7 +103,7 @@ public sealed class WorkspacesPageViewTests
 
             Task<WorkspaceDetails?> answer = dialogs.EditWorkspaceAsync(null, ["Dev", "Reading"]);
             await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             WorkspaceEditorView view = Assert.IsType<WorkspaceEditorView>(harness.Window.HostDialog.Content);
@@ -135,7 +137,7 @@ public sealed class WorkspacesPageViewTests
 
             Cards(view)[0].Command!.Execute(null);
             await WindowHarness.WaitUntilAsync(() => harness.OpenPage is not null);
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             WorkspacePageView open = harness.OpenPage!;
@@ -164,6 +166,29 @@ public sealed class WorkspacesPageViewTests
         });
 
     [Fact]
+    public void LongNames_AreShortened_AndLeaveTheButtonsInsideTheCards()
+        => _fixture.RunAsync(async () =>
+        {
+            string name = new('W', ShortcutValidator.MaxNameLength);
+            Workspace workspace = new(Guid.NewGuid(), name, [new ShortcutGroup(Guid.NewGuid(), name, ShortcutKind.Url, [])], name);
+            using WindowHarness harness = new(LaunchpadData.Of(new Profile(Guid.NewGuid(), "Work", [workspace])));
+            harness.Window.Width = harness.Window.MinWidth;
+            WorkspacesPageView view = await LoadedAsync(harness, workspaces: 1);
+
+            AssertInside(Cards(view)[0], "Workspace actions");
+
+            Cards(view)[0].Command!.Execute(null);
+            await WindowHarness.WaitUntilAsync(() => harness.OpenPage is not null);
+            await WindowHarness.SettleAsync();
+            harness.Window.UpdateLayout();
+
+            Border card = harness.OpenPage!.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("groupCard") && border.IsEffectivelyVisible);
+            AssertInside(card, "Group actions");
+            AssertInside(card, "Add a shortcut");
+            AssertInside(harness.OpenPage!, "New group");
+        });
+
+    [Fact]
     public void AnEmptyWorkspace_OffersAGroupOfEachKind()
         => _fixture.RunAsync(async () =>
         {
@@ -172,7 +197,7 @@ public sealed class WorkspacesPageViewTests
 
             Cards(view)[1].Command!.Execute(null);
             await WindowHarness.WaitUntilAsync(() => harness.OpenPage is not null);
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             WorkspacePageView open = harness.OpenPage!;
@@ -187,10 +212,18 @@ public sealed class WorkspacesPageViewTests
     {
         await WindowHarness.WaitUntilAsync(() => harness.ViewModel.Navigation.CurrentPage is WorkspacesPageView { DataContext: WorkspacesPageViewModel { IsLoaded: true } page }
             && (page.Workspaces.Count == workspaces));
-        await Task.Delay(20);
+        await WindowHarness.SettleAsync();
         harness.Window.UpdateLayout();
 
         return (WorkspacesPageView)(harness.ViewModel.Navigation.CurrentPage ?? throw new InvalidOperationException("No page."));
+    }
+
+    private static void AssertInside(Control card, string buttonName)
+    {
+        Button button = card.GetVisualDescendants().OfType<Button>().Single(candidate => AutomationProperties.GetName(candidate) == buttonName);
+        double right = button.TranslatePoint(new Point(button.Bounds.Width, 0), card)?.X ?? throw new InvalidOperationException("Not in the card.");
+
+        Assert.InRange(right, button.Bounds.Width, card.Bounds.Width);
     }
 
     private static Button[] Cards(WorkspacesPageView view)

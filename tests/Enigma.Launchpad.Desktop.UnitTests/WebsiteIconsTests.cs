@@ -82,6 +82,75 @@ public sealed class WebsiteIconsTests
     }
 
     [Fact]
+    public async Task ASiteThatHasNoIcon_IsNotAskedAgainAtTheNextStart_UntilAWeekLater()
+    {
+        using TempDirectory data = new();
+        ManualTimeProvider time = new();
+        time.Advance(DateTimeOffset.UtcNow - time.GetUtcNow());
+        WebsiteIconStore disk = new(new AppPaths(data.Path), time);
+        _fetcher.IsOnline = true;
+
+        for (int start = 1; start <= 3; start++)
+        {
+            Assert.Null(await new WebsiteIcons(_fetcher, disk, _logger).GetAsync("https://example.com/", TestContext.Current.CancellationToken));
+        }
+
+        Assert.Single(_fetcher.Requests);
+
+        time.Advance(TimeSpan.FromDays(8));
+        Assert.Null(await new WebsiteIcons(_fetcher, disk, _logger).GetAsync("https://example.com/", TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, _fetcher.Requests.Count);
+        Assert.Empty(_logger.Entries);
+    }
+
+    [Fact]
+    public async Task ASiteThatCouldNotBeAsked_IsAskedAgainAtTheNextStart()
+    {
+        Assert.Null(await _icons.GetAsync("https://example.com/", TestContext.Current.CancellationToken));
+
+        Assert.Empty(_store.Entries);
+    }
+
+    [Fact]
+    public void ARefresh_AsksASiteThatHadNoIcon()
+        => _fixture.RunAsync(async () =>
+        {
+            _store.Entries[Site] = new StoredWebsiteIcon(StoredWebsiteIcon.NoIcon, IsFresh: true);
+            Assert.Null(await _icons.GetAsync("https://example.com/"));
+            Assert.Empty(_fetcher.Requests);
+            _fetcher.Answer = _ => Png(32, 32);
+
+            Assert.NotNull(await _icons.RefreshAsync("https://example.com/"));
+
+            Assert.True(_store.Entries[Site].HasIcon);
+        });
+
+    [Fact]
+    public void AStaleStoredIcon_OfASiteThatDroppedIt_IsShownStill_ForAnotherWeek()
+        => _fixture.RunAsync(async () =>
+        {
+            byte[] older = Png(16, 16);
+            _store.Entries[Site] = new StoredWebsiteIcon(older, IsFresh: false);
+            _fetcher.IsOnline = true;
+
+            Assert.Equal(new PixelSize(16, 16), SizeOf(await _icons.GetAsync("https://example.com/")));
+
+            Assert.Equal(new StoredWebsiteIcon(older, IsFresh: true), _store.Entries[Site]);
+        });
+
+    [Fact]
+    public void AnIconThatDoesNotDecode_IsRememberedAsNone()
+        => _fixture.RunAsync(async () =>
+        {
+            _fetcher.Answer = _ => ImageBytes.Png(1, 2, 3, 4);
+
+            Assert.Null(await _icons.GetAsync("https://example.com/"));
+
+            Assert.Equal(new StoredWebsiteIcon(StoredWebsiteIcon.NoIcon, IsFresh: true), _store.Entries[Site]);
+        });
+
+    [Fact]
     public void AnIcon_IsGivenAsAPng()
         => _fixture.RunAsync(async () =>
         {

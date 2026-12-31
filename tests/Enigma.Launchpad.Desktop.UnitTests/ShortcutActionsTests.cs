@@ -83,6 +83,17 @@ public sealed class ShortcutActionsTests
         await _actions.CopyTargetAsync(Shortcut("https://example.com"));
 
         Assert.Equal(["https://example.com"], _clipboard.Texts);
+        Assert.Empty(_notifications.Shown);
+    }
+
+    [Fact]
+    public async Task CopyTarget_WithABusyClipboard_SaysSo()
+    {
+        _clipboard.IsBusy = true;
+
+        await _actions.CopyTargetAsync(Shortcut());
+
+        Assert.Equal(("Error", "Nothing was copied", "The clipboard is in use by another program. Try again in a moment."), Assert.Single(_notifications.Shown));
     }
 
     [Fact]
@@ -170,10 +181,16 @@ public sealed class ShortcutActionsTests
     {
         public List<string> Texts { get; } = [];
 
-        public Task SetTextAsync(string text)
+        public bool IsBusy { get; set; }
+
+        public Task<bool> TrySetTextAsync(string text)
         {
-            Texts.Add(text);
-            return Task.CompletedTask;
+            if (!IsBusy)
+            {
+                Texts.Add(text);
+            }
+
+            return Task.FromResult(!IsBusy);
         }
     }
 }

@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -58,6 +59,12 @@ public sealed class ShortcutExchange : IShortcutExchange
     private const int MaxIconNameLength = 64;
 
     /// <summary>
+    /// The largest file read: far more than thousands of shortcuts with an icon each, far less than a disk image
+    /// picked by mistake.
+    /// </summary>
+    internal const int MaxFileBytes = 64 * 1024 * 1024;
+
+    /// <summary>
     /// How the document is written and read: camelCase and indented, without the fields a shortcut does not use,
     /// tolerant of the comments and trailing commas of a file edited by hand, and strict about everything else.
     /// </summary>
@@ -107,11 +114,49 @@ public sealed class ShortcutExchange : IShortcutExchange
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        string json = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+        string json = await ReadTextAsync(path, MaxFileBytes, cancellationToken).ConfigureAwait(false);
 
         return TryParse(json, out ShortcutImport? import, out string? reason)
             ? import
             : throw new InvalidDataException(reason);
+    }
+
+    /// <summary>
+    /// Reads a text file no larger than a limit.
+    /// </summary>
+    /// <param name="path">The file.</param>
+    /// <param name="maxBytes">The most bytes it may have.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The file's text.</returns>
+    /// <exception cref="InvalidDataException">The file is larger; no more than the limit was read.</exception>
+    internal static async Task<string> ReadTextAsync(string path, int maxBytes, CancellationToken cancellationToken)
+    {
+        FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0, FileOptions.Asynchronous | FileOptions.SequentialScan);
+
+        await using (file.ConfigureAwait(false))
+        {
+            // The length is only what the system says before reading: a device has none, and a log keeps growing.
+            using MemoryStream copy = new(capacity: (int)Math.Min(file.Length, maxBytes));
+            byte[] chunk = new byte[80 * 1024];
+            bool tooLarge = file.Length > maxBytes;
+            int read;
+
+            while (!tooLarge && ((read = await file.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0))
+            {
+                tooLarge = copy.Length + read > maxBytes;
+                copy.Write(chunk, 0, read);
+            }
+
+            if (tooLarge)
+            {
+                throw new InvalidDataException($"The file is larger than {maxBytes / (1024 * 1024)} MB, too large for an export.");
+            }
+
+            copy.Position = 0;
+            using StreamReader text = new(copy, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+
+            return await text.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>

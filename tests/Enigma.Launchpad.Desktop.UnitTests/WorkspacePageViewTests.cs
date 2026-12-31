@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Enigma.Icons.Avalonia;
@@ -116,6 +117,12 @@ public sealed class WorkspacePageViewTests
             await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
 
             Assert.Contains(LaunchpadDialogs.DangerClass, harness.Window.HostDialog.Classes);
+
+            harness.Window.UpdateLayout();
+            Button confirm = harness.Window.HostDialog.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
+            Assert.True(harness.Window.TryFindResource("EnigmaErrorBrush", out object? red));
+            Assert.Same(red, confirm.Background);
+            Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(confirm.Foreground).Color);
 
             await harness.Window.HostDialog.HideAsync();
 

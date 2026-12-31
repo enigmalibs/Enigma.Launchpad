@@ -81,7 +81,7 @@ public sealed class AboutDialogTests(HeadlessAvaloniaFixture fixture)
             using WindowHarness harness = new();
             harness.ViewModel.Navigation.SelectedItem = harness.ViewModel.Navigation.FooterItems[^1];
             await WindowHarness.WaitUntilAsync(() => harness.ViewModel.Navigation.CurrentPage is SettingsPageView);
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             SettingsPageView page = (SettingsPageView)harness.ViewModel.Navigation.CurrentPage!;
@@ -161,7 +161,7 @@ public sealed class AboutDialogTests(HeadlessAvaloniaFixture fixture)
 
             Task showing = harness.Provider.GetRequiredService<IAboutDialogService>().ShowAsync();
             await WindowHarness.WaitUntilAsync(() => host.IsOpen);
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
             AboutView view = Assert.IsType<AboutView>(host.Content);

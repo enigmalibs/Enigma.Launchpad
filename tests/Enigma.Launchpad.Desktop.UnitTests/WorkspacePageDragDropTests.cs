@@ -17,7 +17,7 @@ public sealed class WorkspacePageDragDropTests
         PageHarness harness = new(PageHarness.Data("A", "B", "C", "D"));
         WorkspacePageViewModel page = await harness.LoadAsync();
 
-        Assert.True(page.DropGroup(Payload(page, page.Groups[0].Id), page.Groups[2], DropPosition.After));
+        Assert.True(page.DragDrop.DropGroup(Payload(page, page.Groups[0].Id), page.Groups[2], DropPosition.After));
 
         Assert.Equal(["B", "C", "A", "D"], Names(page));
         Assert.Equal(["B", "C", "A", "D"], (await harness.SavedGroupsAsync()).Select(group => group.Name));
@@ -30,7 +30,7 @@ public sealed class WorkspacePageDragDropTests
         PageHarness harness = new(PageHarness.Data("A", "B", "C"));
         WorkspacePageViewModel page = await harness.LoadAsync();
 
-        Assert.False(page.DropGroup(Payload(page, page.Groups[1].Id), page.Groups[0], DropPosition.After));
+        Assert.False(page.DragDrop.DropGroup(Payload(page, page.Groups[1].Id), page.Groups[0], DropPosition.After));
         await harness.Session.FlushAsync();
 
         Assert.Equal(["A", "B", "C"], Names(page));
@@ -45,12 +45,12 @@ public sealed class WorkspacePageDragDropTests
         WorkspacePageViewModel page = await harness.LoadAsync();
         Guid a = page.Groups[0].Id;
 
-        Assert.False(page.CanDropGroup(Payload(page, a), page.Groups[0]));
-        Assert.False(page.CanDropGroup(Payload(page, Guid.NewGuid()), page.Groups[1]));
-        Assert.True(page.CanDropGroup(Payload(page, a), page.Groups[1]));
-        Assert.True(page.CanDropGroup(Payload(page, a), page.Groups[2]));
+        Assert.False(page.DragDrop.CanDropGroup(Payload(page, a), page.Groups[0]));
+        Assert.False(page.DragDrop.CanDropGroup(Payload(page, Guid.NewGuid()), page.Groups[1]));
+        Assert.True(page.DragDrop.CanDropGroup(Payload(page, a), page.Groups[1]));
+        Assert.True(page.DragDrop.CanDropGroup(Payload(page, a), page.Groups[2]));
 
-        Assert.True(page.DropGroup(Payload(page, a), page.Groups[2], DropPosition.After));
+        Assert.True(page.DragDrop.DropGroup(Payload(page, a), page.Groups[2], DropPosition.After));
 
         Assert.Equal(["B", "C", "A"], Names(page));
     }
@@ -62,7 +62,7 @@ public sealed class WorkspacePageDragDropTests
         WorkspacePageViewModel page = await harness.LoadAsync();
         GroupViewModel dev = page.Groups[0];
 
-        Assert.True(page.DropShortcut(Payload(page, dev.Shortcuts[2].Id), dev, dev.Shortcuts[0], DropPosition.Before));
+        Assert.True(page.DragDrop.DropShortcut(Payload(page, dev.Shortcuts[2].Id), dev, dev.Shortcuts[0], DropPosition.Before));
 
         Assert.Equal(["C", "A", "B"], Names(dev));
         Assert.Equal(["C", "A", "B"], (await harness.SavedGroupsAsync())[0].Shortcuts.Select(shortcut => shortcut.Name));
@@ -75,7 +75,7 @@ public sealed class WorkspacePageDragDropTests
         WorkspacePageViewModel page = await harness.LoadAsync();
         GroupViewModel dev = page.Groups[0];
 
-        Assert.True(page.DropShortcut(Payload(page, dev.Shortcuts[0].Id), dev, null, DropPosition.After));
+        Assert.True(page.DragDrop.DropShortcut(Payload(page, dev.Shortcuts[0].Id), dev, null, DropPosition.After));
 
         Assert.Equal(["B", "C", "A"], Names(dev));
     }
@@ -87,7 +87,7 @@ public sealed class WorkspacePageDragDropTests
         WorkspacePageViewModel page = await harness.LoadAsync();
         GroupViewModel dev = page.Groups[0];
 
-        Assert.False(page.DropShortcut(Payload(page, dev.Shortcuts[1].Id), dev, null, DropPosition.After));
+        Assert.False(page.DragDrop.DropShortcut(Payload(page, dev.Shortcuts[1].Id), dev, null, DropPosition.After));
         await harness.Session.FlushAsync();
 
         Assert.Empty(harness.Store.Saved);
@@ -104,7 +104,7 @@ public sealed class WorkspacePageDragDropTests
         GroupViewModel tools = page.Groups[1];
         ShortcutViewModel a = dev.Shortcuts[0];
 
-        Assert.True(page.DropShortcut(Payload(page, a.Id), tools, tools.Shortcuts[1], position));
+        Assert.True(page.DragDrop.DropShortcut(Payload(page, a.Id), tools, tools.Shortcuts[1], position));
 
         Assert.Equal(["B"], Names(dev));
         Assert.Equal(expected, Names(tools));
@@ -127,7 +127,7 @@ public sealed class WorkspacePageDragDropTests
         WorkspacePageViewModel page = await harness.LoadAsync();
         GroupViewModel empty = page.Groups[1];
 
-        Assert.True(page.DropShortcut(Payload(page, page.Groups[0].Shortcuts[0].Id), empty, null, DropPosition.After));
+        Assert.True(page.DragDrop.DropShortcut(Payload(page, page.Groups[0].Shortcuts[0].Id), empty, null, DropPosition.After));
 
         Assert.Empty(page.Groups[0].Shortcuts);
         Assert.Equal(["A"], Names(empty));
@@ -141,7 +141,7 @@ public sealed class WorkspacePageDragDropTests
         PageHarness harness = new(Shortcuts(("Dev", ["A"]), ("Tools", ["X", "Y"])));
         WorkspacePageViewModel page = await harness.LoadAsync();
         ShortcutViewModel a = page.Groups[0].Shortcuts[0];
-        page.DropShortcut(Payload(page, a.Id), page.Groups[1], null, DropPosition.After);
+        page.DragDrop.DropShortcut(Payload(page, a.Id), page.Groups[1], null, DropPosition.After);
 
         Assert.True(a.MoveUpCommand.CanExecute(null));
         Assert.False(a.MoveDownCommand.CanExecute(null));
@@ -162,14 +162,14 @@ public sealed class WorkspacePageDragDropTests
         GroupViewModel links = page.Groups[2];
         ShortcutViewModel a = dev.Shortcuts[0];
 
-        Assert.False(page.CanDropShortcut(Payload(page, a.Id), dev, a));
-        Assert.False(page.CanDropShortcut(Payload(page, a.Id), dev, page.Groups[1].Shortcuts[0]));
-        Assert.False(page.CanDropShortcut(Payload(page, Guid.NewGuid()), dev, null));
-        Assert.False(page.CanDropShortcut(Payload(page, a.Id), links, null));
-        Assert.False(page.CanDropShortcut(new DragPayload(ShortcutKind.Url, a.Id), links, links.Shortcuts[0]));
-        Assert.False(page.DropShortcut(Payload(page, a.Id), links, null, DropPosition.After));
-        Assert.True(page.CanDropShortcut(Payload(page, a.Id), dev, dev.Shortcuts[1]));
-        Assert.True(page.CanDropShortcut(Payload(page, a.Id), page.Groups[1], null));
+        Assert.False(page.DragDrop.CanDropShortcut(Payload(page, a.Id), dev, a));
+        Assert.False(page.DragDrop.CanDropShortcut(Payload(page, a.Id), dev, page.Groups[1].Shortcuts[0]));
+        Assert.False(page.DragDrop.CanDropShortcut(Payload(page, Guid.NewGuid()), dev, null));
+        Assert.False(page.DragDrop.CanDropShortcut(Payload(page, a.Id), links, null));
+        Assert.False(page.DragDrop.CanDropShortcut(new DragPayload(ShortcutKind.Url, a.Id), links, links.Shortcuts[0]));
+        Assert.False(page.DragDrop.DropShortcut(Payload(page, a.Id), links, null, DropPosition.After));
+        Assert.True(page.DragDrop.CanDropShortcut(Payload(page, a.Id), dev, dev.Shortcuts[1]));
+        Assert.True(page.DragDrop.CanDropShortcut(Payload(page, a.Id), page.Groups[1], null));
     }
 
     [Fact]
@@ -179,12 +179,12 @@ public sealed class WorkspacePageDragDropTests
         WorkspacePageViewModel page = await harness.LoadAsync();
         DragPayload b = Payload(page, page.Groups[1].Id);
 
-        Assert.False(page.MovesGroup(b, page.Groups[0], DropPosition.After));
-        Assert.False(page.MovesGroup(b, page.Groups[2], DropPosition.Before));
-        Assert.False(page.MovesGroup(b, page.Groups[1], DropPosition.Before));
-        Assert.False(page.MovesGroup(Payload(page, Guid.NewGuid()), page.Groups[0], DropPosition.Before));
-        Assert.True(page.MovesGroup(b, page.Groups[0], DropPosition.Before));
-        Assert.True(page.MovesGroup(b, page.Groups[2], DropPosition.After));
+        Assert.False(page.DragDrop.MovesGroup(b, page.Groups[0], DropPosition.After));
+        Assert.False(page.DragDrop.MovesGroup(b, page.Groups[2], DropPosition.Before));
+        Assert.False(page.DragDrop.MovesGroup(b, page.Groups[1], DropPosition.Before));
+        Assert.False(page.DragDrop.MovesGroup(Payload(page, Guid.NewGuid()), page.Groups[0], DropPosition.Before));
+        Assert.True(page.DragDrop.MovesGroup(b, page.Groups[0], DropPosition.Before));
+        Assert.True(page.DragDrop.MovesGroup(b, page.Groups[2], DropPosition.After));
         Assert.Equal(["A", "B", "C"], Names(page));
     }
 
@@ -196,13 +196,13 @@ public sealed class WorkspacePageDragDropTests
         GroupViewModel dev = page.Groups[0];
         DragPayload b = Payload(page, dev.Shortcuts[1].Id);
 
-        Assert.False(page.MovesShortcut(b, dev, dev.Shortcuts[0], DropPosition.After));
-        Assert.False(page.MovesShortcut(b, dev, dev.Shortcuts[2], DropPosition.Before));
-        Assert.False(page.MovesShortcut(b, dev, dev.Shortcuts[1], DropPosition.After));
-        Assert.False(page.MovesShortcut(Payload(page, dev.Shortcuts[2].Id), dev, null, DropPosition.After));
-        Assert.True(page.MovesShortcut(b, dev, dev.Shortcuts[0], DropPosition.Before));
-        Assert.True(page.MovesShortcut(b, dev, null, DropPosition.After));
-        Assert.True(page.MovesShortcut(b, page.Groups[1], null, DropPosition.After));
+        Assert.False(page.DragDrop.MovesShortcut(b, dev, dev.Shortcuts[0], DropPosition.After));
+        Assert.False(page.DragDrop.MovesShortcut(b, dev, dev.Shortcuts[2], DropPosition.Before));
+        Assert.False(page.DragDrop.MovesShortcut(b, dev, dev.Shortcuts[1], DropPosition.After));
+        Assert.False(page.DragDrop.MovesShortcut(Payload(page, dev.Shortcuts[2].Id), dev, null, DropPosition.After));
+        Assert.True(page.DragDrop.MovesShortcut(b, dev, dev.Shortcuts[0], DropPosition.Before));
+        Assert.True(page.DragDrop.MovesShortcut(b, dev, null, DropPosition.After));
+        Assert.True(page.DragDrop.MovesShortcut(b, page.Groups[1], null, DropPosition.After));
         Assert.Equal(["A", "B", "C"], Names(dev));
     }
 
@@ -216,7 +216,7 @@ public sealed class WorkspacePageDragDropTests
         page.Groups[0].Shortcuts[1].DropHint = DropHint.After;
         page.Groups[0].Shortcuts[0].IsDragging = true;
 
-        page.ClearDragState();
+        page.DragDrop.ClearDragState();
 
         Assert.Equal(DropHint.None, page.Groups[0].DropHint);
         Assert.False(page.Groups[0].IsDragging);

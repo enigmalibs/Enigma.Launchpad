@@ -132,6 +132,47 @@ public sealed record LaunchpadData(int Version, Guid ActiveProfileId, IReadOnlyL
     }
 
     /// <summary>
+    /// Gives a shortcut the icon found for it, wherever it is now, and changes nothing else.
+    /// </summary>
+    /// <param name="before">The shortcut as it was when its icon was looked up.</param>
+    /// <param name="icon">The icon found.</param>
+    /// <returns>
+    /// The document with the icon; this very document when the shortcut is gone, or when its target or its icon has
+    /// changed since: the icon found is then no longer the one it needs.
+    /// </returns>
+    public LaunchpadData WithFoundIcon(Shortcut before, ShortcutIcon icon)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(icon);
+
+        foreach (Profile profile in Profiles)
+        {
+            foreach (Workspace workspace in profile.Workspaces)
+            {
+                if (workspace.Groups.FirstOrDefault(group => group.Shortcuts.Any(IsUnchanged)) is not { } holder)
+                {
+                    continue;
+                }
+
+                ShortcutGroup changed = holder with
+                {
+                    Shortcuts = holder.Shortcuts.Select(shortcut => IsUnchanged(shortcut) ? shortcut with { Icon = icon } : shortcut).ToArray(),
+                };
+
+                return WithProfile(profile.ReplaceWorkspace(workspace with
+                {
+                    Groups = workspace.Groups.Select(group => ReferenceEquals(group, holder) ? changed : group).ToArray(),
+                }));
+            }
+        }
+
+        return this;
+
+        bool IsUnchanged(Shortcut shortcut)
+            => (shortcut.Id == before.Id) && (shortcut.Target == before.Target) && (shortcut.Icon == before.Icon);
+    }
+
+    /// <summary>
     /// Returns a copy of this document without a profile. When it was the profile in use, the one that took its
     /// place in the list — or, for the last of the list, the one before it — is used instead.
     /// </summary>

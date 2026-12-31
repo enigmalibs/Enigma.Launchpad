@@ -155,7 +155,6 @@
               VerticalAlignment="Center"
               Margin="0,0,8,0"
               Command="{Binding BackCommand}"
-              HotKey="Alt+Left"
               ToolTip.Tip="Back to the workspaces"
               AutomationProperties.Name="Back to the workspaces">
         <ei:Icon Kind="ArrowLeft" Classes="toolbar" />

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Enigma.Launchpad.Core.Exchange;
@@ -119,6 +120,50 @@ public sealed class ShortcutExchangeTests : IDisposable
             () => _exchange.ReadAsync(path, TestContext.Current.CancellationToken));
 
         Assert.Equal("The file is not a launchpad shortcuts export.", exception.Message);
+    }
+
+    [Fact]
+    public async Task ReadAsync_OfAHugeFile_IsRefused_WithTheReason()
+    {
+        string path = _temp.Combine("disk.img");
+
+        await using (FileStream file = File.Create(path))
+        {
+            file.SetLength(ShortcutExchange.MaxFileBytes + 1L);
+        }
+
+        InvalidDataException refusal = await Assert.ThrowsAsync<InvalidDataException>(
+            () => _exchange.ReadAsync(path, TestContext.Current.CancellationToken));
+
+        Assert.Equal("The file is larger than 64 MB, too large for an export.", refusal.Message);
+    }
+
+    [Fact]
+    public async Task ReadTextAsync_ReadsUpToTheLimit_AndNoFurther()
+    {
+        string path = _temp.CreateFile("text.json", "12345678");
+
+        Assert.Equal("12345678", await ShortcutExchange.ReadTextAsync(path, maxBytes: 8, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidDataException>(() => ShortcutExchange.ReadTextAsync(path, maxBytes: 7, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ReadTextAsync_OfADeviceWithoutALength_StopsAtTheLimit()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Needs a device that never ends.");
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => ShortcutExchange.ReadTextAsync("/dev/zero", maxBytes: 100_000, TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData("utf-8")]
+    [InlineData("utf-16")]
+    public async Task ReadTextAsync_ReadsAByteOrderMark(string encoding)
+    {
+        string path = _temp.Combine("text.json");
+        await File.WriteAllTextAsync(path, "é", Encoding.GetEncoding(encoding), TestContext.Current.CancellationToken);
+
+        Assert.Equal("é", await ShortcutExchange.ReadTextAsync(path, maxBytes: 100, TestContext.Current.CancellationToken));
     }
 
     [Fact]

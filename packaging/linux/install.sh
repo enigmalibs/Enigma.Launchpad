@@ -35,6 +35,24 @@ step() {
     printf '  %s\n' "$1"
 }
 
+# Quotes one argument of the Exec key, as the Desktop Entry specification asks: the characters a quoted argument
+# reserves are escaped and a percent sign is doubled, then every backslash is doubled again, because the file has an
+# escape rule of its own that is read first. Every replacement is quoted: bash 5.2 and later would otherwise read an `&`
+# in it as the text being replaced.
+quote_exec_argument() {
+    local value=$1
+    local backslash='\'
+
+    value=${value//"${backslash}"/"${backslash}${backslash}"}
+    value=${value//'"'/"${backslash}\""}
+    value=${value//'`'/"${backslash}\`"}
+    value=${value//'$'/"${backslash}\$"}
+    value=${value//'%'/'%%'}
+    value=${value//"${backslash}"/"${backslash}${backslash}"}
+
+    printf '"%s"' "${value}"
+}
+
 usage() {
     cat <<'USAGE'
 Usage: install.sh [options]
@@ -209,7 +227,7 @@ mkdir -p -- "${desktop_dir}"
 # set and does nothing at all when clicked in the launcher, which starts it from a bare
 # environment. Where that is the case, the entry carries the location with it.
 
-exec_value="\"${launcher}\""
+exec_value=$(quote_exec_argument "${launcher}")
 
 # Read from the installed tree rather than from the flag, because --from takes a directory
 # somebody else published and says nothing about how: a self-contained publish carries the
@@ -224,7 +242,7 @@ fi
 if [[ ${bundles_runtime} != true ]] && [[ ! -d /usr/share/dotnet ]] && ! compgen -G '/etc/dotnet/install_location*' > /dev/null; then
     if dotnet_bin=$(command -v dotnet 2>/dev/null); then
         dotnet_root=$(dirname -- "$(readlink -f -- "${dotnet_bin}")")
-        exec_value="env DOTNET_ROOT=\"${dotnet_root}\" ${exec_value}"
+        exec_value="env $(quote_exec_argument "DOTNET_ROOT=${dotnet_root}") ${exec_value}"
         step "Pinning DOTNET_ROOT=${dotnet_root} in the entry: the runtime is not where a launcher would look"
     else
         printf '  Warning: this is a framework-dependent build and no .NET runtime was found in a\n'
@@ -232,11 +250,18 @@ if [[ ${bundles_runtime} != true ]] && [[ ! -d /usr/share/dotnet ]] && ! compgen
     fi
 fi
 
+# GLib, which GNOME and others start entries with, looks for the program before it turns `%%` back into a percent
+# sign, and drops the entry when it finds none. It finds env, which is then given the right path.
+if [[ ${launcher} = *%* && ${exec_value} != env\ * ]]; then
+    exec_value="env ${exec_value}"
+fi
+
 # Substituted in bash rather than with sed: an installation path is arbitrary text, and there is
-# no sed delimiter that a path cannot contain. The launcher is quoted because the Exec key is
-# word-split, so a home directory with a space in it would otherwise become two arguments.
+# no sed delimiter that a path cannot contain. The value is quoted here too, for the `&` a path
+# may hold (quote_exec_argument).
 while IFS= read -r line; do
-    printf '%s\n' "${line//@EXEC@/${exec_value}}"
+    line=${line//@EXEC@/"${exec_value}"}
+    printf '%s\n' "${line}"
 done < "${template}" > "${desktop_file}"
 
 chmod 0644 -- "${desktop_file}"

@@ -10,12 +10,32 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Enigma.Launchpad.Desktop.UnitTests.Infrastructure;
 
 /// <summary>
+/// Builds what the pages need from in-memory doubles.
+/// </summary>
+internal static class Pages
+{
+    /// <summary>
+    /// Creates what opens a workspace, over the real rules for names.
+    /// </summary>
+    public static WorkspacePageFactory OpenWorkspaces(
+        ILaunchpadSession session,
+        ILaunchpadDialogs dialogs,
+        IShortcutActions actions,
+        IShortcutIcons icons,
+        IUserNotifications notifications)
+        => new(
+            session,
+            new WorkspacePrompts(new ShortcutValidator(), dialogs, notifications),
+            actions,
+            new TileIcons(session, dialogs, icons, notifications));
+}
+
+/// <summary>
 /// An open workspace wired to in-memory doubles, so its commands can be driven without a window. The workspace is
 /// the first one of the profile in use; a document without one is given an empty one to open.
 /// </summary>
 internal sealed class PageHarness
 {
-    private readonly ShortcutValidator _validator = new();
     private WorkspacePageViewModel? _page;
 
     /// <summary>
@@ -68,9 +88,15 @@ internal sealed class PageHarness
     {
         await Session.LoadAsync();
 
-        _page = new WorkspacePageViewModel(Session.Workspaces[0].Id, Session, _validator, Dialogs, Actions, Icons, Notifications, () => BackRequests++);
+        _page = Pages.OpenWorkspaces(Session, Dialogs, Actions, Icons, Notifications).Create(Session.Workspaces[0].Id, () => BackRequests++);
         return _page;
     }
+
+    /// <summary>
+    /// Creates the Workspaces page over the same document, which opens a workspace in its place.
+    /// </summary>
+    public WorkspacesPageViewModel CreateList()
+        => new(Session, new ShortcutValidator(), Dialogs, Pages.OpenWorkspaces(Session, Dialogs, Actions, Icons, Notifications));
 
     /// <summary>
     /// The groups of <see cref="Kind"/> in the open workspace as last written, once every pending save has finished.

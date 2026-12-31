@@ -43,6 +43,47 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task WithAFileInTheWayOfTheDataFolder_LoadsTheDefaults_AndAFailedSaveDoesNotThrow()
+    {
+        SettingsService settings = new(new AppPaths(_temp.CreateFile("blocked", "a file")), new FixedTimeProvider(Now), NullLogger<SettingsService>.Instance);
+
+        await settings.LoadAsync(TestContext.Current.CancellationToken);
+        settings.Update(current => current with { MinimizeAfterLaunch = true });
+        await settings.FlushAsync();
+
+        Assert.True(settings.Current.MinimizeAfterLaunch);
+    }
+
+    [Fact]
+    public async Task AFailedSave_IsTriedAgainByTheFlush()
+    {
+        string blocked = _temp.CreateFile("blocked", "a file");
+        SettingsService settings = new(new AppPaths(blocked), new FixedTimeProvider(Now), NullLogger<SettingsService>.Instance);
+        settings.Update(current => current with { MinimizeAfterLaunch = true });
+        await settings.FlushAsync();
+
+        File.Delete(blocked);
+        await settings.FlushAsync();
+        DateTime written = File.GetLastWriteTimeUtc(settings.FilePath);
+        await settings.FlushAsync();
+
+        Assert.Contains("\"minimizeAfterLaunch\": true", await File.ReadAllTextAsync(settings.FilePath, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Equal(written, File.GetLastWriteTimeUtc(settings.FilePath));
+    }
+
+    [Fact]
+    public async Task WithoutADataFolder_TheFirstChangeCreatesIt()
+    {
+        SettingsService settings = new(new AppPaths(_temp.Combine("not-yet")), new FixedTimeProvider(Now), NullLogger<SettingsService>.Instance);
+
+        await settings.LoadAsync(TestContext.Current.CancellationToken);
+        settings.Update(current => current with { MinimizeAfterLaunch = true });
+        await settings.FlushAsync();
+
+        Assert.True(File.Exists(settings.FilePath));
+    }
+
+    [Fact]
     public async Task Update_IsSaved_AndReadBackByTheNextStart()
     {
         _settings.Update(current => current with { Theme = ThemePreference.Light, MinimizeAfterLaunch = true });

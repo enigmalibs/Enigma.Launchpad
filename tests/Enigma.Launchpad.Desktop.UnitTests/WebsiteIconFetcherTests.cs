@@ -12,17 +12,16 @@ using Xunit;
 
 namespace Enigma.Launchpad.Desktop.UnitTests;
 
-public sealed class WebsiteIconFetcherTests : IDisposable
+public sealed class WebsiteIconFetcherTests
 {
     private const string Site = "https://example.com/";
 
     private readonly StubHttpHandler _http = new();
+    private readonly ManualTimeProvider _time = new();
     private readonly RecordingLogger<WebsiteIconFetcher> _logger = new();
     private readonly WebsiteIconFetcher _fetcher;
 
-    public WebsiteIconFetcherTests() => _fetcher = new WebsiteIconFetcher(_http, _logger);
-
-    public void Dispose() => _fetcher.Dispose();
+    public WebsiteIconFetcherTests() => _fetcher = new WebsiteIconFetcher(() => _http, _time, _logger);
 
     [Fact]
     public async Task TheBestLinkedIcon_IsDownloaded()
@@ -116,6 +115,56 @@ public sealed class WebsiteIconFetcherTests : IDisposable
     }
 
     [Fact]
+    public async Task ASiteThatAnsweredEverything_WithoutAnIcon_HasNone()
+    {
+        _http.Html(Site, """<link rel="icon" href="/gone.png"><link rel="manifest" href="/gone.json">""");
+
+        Assert.Equal(WebsiteIconAnswer.None, await AnswerAsync());
+    }
+
+    [Theory]
+    [InlineData(Site)]
+    [InlineData("https://example.com/icon.png")]
+    [InlineData("https://example.com/site.json")]
+    [InlineData("https://example.com/favicon.ico")]
+    public async Task ASiteThatFailedAtAnyStep_MayHaveOne(string failing)
+    {
+        _http.Html(Site, """<link rel="icon" href="/icon.png"><link rel="manifest" href="/site.json">""");
+        _http.Fail(failing, new HttpRequestException("Connection reset."));
+
+        Assert.Equal(WebsiteIconAnswer.Unknown, await AnswerAsync());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.ServiceUnavailable, false)]
+    [InlineData(HttpStatusCode.InternalServerError, false)]
+    [InlineData(HttpStatusCode.TooManyRequests, false)]
+    [InlineData(HttpStatusCode.RequestTimeout, false)]
+    [InlineData(HttpStatusCode.NotFound, true)]
+    [InlineData(HttpStatusCode.Forbidden, true)]
+    public async Task ASiteInTrouble_MayHaveOneLater(HttpStatusCode status, bool isSettled)
+    {
+        _http.Html(Site, "<html></html>");
+        _http.Answer("https://example.com/favicon.ico", [], "text/plain", status);
+
+        Assert.Equal(new WebsiteIconAnswer(null, isSettled), await AnswerAsync());
+    }
+
+    [Fact]
+    public async Task AnIcon_SettlesTheAnswer_WhateverFailedBeforeIt()
+    {
+        byte[] favicon = ImageBytes.Ico(1);
+        _http.Html(Site, """<link rel="icon" href="/icon.png">""");
+        _http.Fail("https://example.com/icon.png", new HttpRequestException("Connection reset."));
+        _http.Answer("https://example.com/favicon.ico", favicon, "image/x-icon");
+
+        WebsiteIconAnswer answer = await AnswerAsync();
+
+        Assert.Equal(favicon, answer.Icon);
+        Assert.True(answer.IsSettled);
+    }
+
+    [Fact]
     public async Task AnUnreachableSite_IsAskedOnce()
     {
         _http.Fail(Site, new HttpRequestException("No such host is known."));
@@ -132,6 +181,52 @@ public sealed class WebsiteIconFetcherTests : IDisposable
 
         Assert.Null(await FetchAsync());
         Assert.Equal([Site], RequestedAddresses());
+    }
+
+    [Fact]
+    public async Task APageThatNeverEnds_IsGivenUpAtTheLimit()
+    {
+        TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _http.Answer(Site, _ => StubHttpHandler.EndlessResponse(Encoding.UTF8.GetBytes("<html>"), "text/html", stalled));
+
+        Task<byte[]?> fetch = FetchAsync();
+        await stalled.Task;
+        _time.Advance(WebsiteIconFetcher.RequestTimeout - TimeSpan.FromSeconds(1));
+        Assert.False(fetch.IsCompleted);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Null(await fetch);
+        Assert.Equal([Site], RequestedAddresses());
+    }
+
+    [Fact]
+    public async Task AnIconThatNeverEnds_GivesWayToTheNext()
+    {
+        TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        byte[] favicon = ImageBytes.Ico(1);
+        _http.Html(Site, """<link rel="icon" href="/slow.png">""");
+        _http.Answer("https://example.com/slow.png", _ => StubHttpHandler.EndlessResponse(ImageBytes.Png(1), "image/png", stalled));
+        _http.Answer("https://example.com/favicon.ico", favicon, "image/x-icon");
+
+        Task<byte[]?> fetch = FetchAsync();
+        await stalled.Task;
+        _time.Advance(WebsiteIconFetcher.RequestTimeout);
+
+        Assert.Equal(favicon, await fetch);
+    }
+
+    [Fact]
+    public async Task TheCallersCancellation_WhileABodyIsRead_IsNotAnAnswer()
+    {
+        TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using CancellationTokenSource caller = new();
+        _http.Answer(Site, _ => StubHttpHandler.EndlessResponse(Encoding.UTF8.GetBytes("<html>"), "text/html", stalled));
+
+        Task<WebsiteIconAnswer> fetch = _fetcher.FetchAsync(new Uri(Site), caller.Token);
+        await stalled.Task;
+        await caller.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => fetch);
     }
 
     [Fact]
@@ -155,7 +250,7 @@ public sealed class WebsiteIconFetcherTests : IDisposable
         });
         _http.Answer("https://www.example.com/favicon.ico", favicon, "image/x-icon");
 
-        Assert.Equal(favicon, await _fetcher.FetchAsync(new Uri("http://example.com/"), TestContext.Current.CancellationToken));
+        Assert.Equal(favicon, (await _fetcher.FetchAsync(new Uri("http://example.com/"), TestContext.Current.CancellationToken)).Icon);
         Assert.Equal("https://www.example.com/favicon.ico", RequestedAddresses().Last());
     }
 
@@ -230,7 +325,7 @@ public sealed class WebsiteIconFetcherTests : IDisposable
     [Fact]
     public void TheConnection_SendsNoCookie_AndGivesUpQuickly()
     {
-        using SocketsHttpHandler handler = WebsiteIconFetcher.CreateHandler();
+        using SocketsHttpHandler handler = WebsiteIconFetcher.CreateHandler(new SiteConnections());
 
         Assert.False(handler.UseCookies);
         Assert.Null(handler.Credentials);
@@ -252,7 +347,9 @@ public sealed class WebsiteIconFetcherTests : IDisposable
     public void OnlyTheSignaturesOfDecodableImages_AreAccepted(byte[] bytes, bool expected)
         => Assert.Equal(expected, WebsiteIconFetcher.IsImage(bytes));
 
-    private Task<byte[]?> FetchAsync() => _fetcher.FetchAsync(new Uri(Site), TestContext.Current.CancellationToken);
+    private Task<WebsiteIconAnswer> AnswerAsync() => _fetcher.FetchAsync(new Uri(Site), TestContext.Current.CancellationToken);
+
+    private async Task<byte[]?> FetchAsync() => (await AnswerAsync()).Icon;
 
     private string[] RequestedAddresses() => _http.Requests.Select(request => request.Address.AbsoluteUri).ToArray();
 }

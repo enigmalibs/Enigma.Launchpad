@@ -89,12 +89,18 @@ public sealed class JsonLaunchpadStore : ILaunchpadStore
         {
             string path = FilePath;
 
-            if (!File.Exists(path))
+            string json;
+
+            try
             {
+                json = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+            {
+                // A first start. Asking whether the file exists would say no as well for a folder that cannot be
+                // read, and an empty launchpad would then be saved over shortcuts that are only out of reach.
                 return new LaunchpadLoadResult(LaunchpadData.Empty);
             }
-
-            string json = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
 
             if (TryParse(json, out LaunchpadData? data, out int version, out string? reason))
             {
@@ -128,6 +134,7 @@ public sealed class JsonLaunchpadStore : ILaunchpadStore
 
         try
         {
+            Directory.CreateDirectory(_paths.DataDirectory);
             await AtomicFile.WriteAllTextAsync(FilePath, json, cancellationToken).ConfigureAwait(false);
         }
         finally

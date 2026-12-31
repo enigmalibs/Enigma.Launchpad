@@ -114,7 +114,7 @@ public sealed class WorkspacePageViewColumnsTests
             Assert.Equal(["Rename…", "Width", "Move earlier", "Move later", "Move to workspace…", "—", "Delete…"], entries);
 
             menu.ShowAt(actions);
-            await Task.Delay(20);
+            await WindowHarness.SettleAsync();
             MenuItem[] widths = [.. menu.Items.OfType<MenuItem>().Single(item => (string?)item.Header == "Width").Items.OfType<MenuItem>()];
             Assert.Equal(["Full width", "Two thirds", "One third"], widths.Select(item => item.Header?.ToString()));
             Assert.All(widths, item => Assert.Equal(MenuItemToggleType.Radio, item.ToggleType));
