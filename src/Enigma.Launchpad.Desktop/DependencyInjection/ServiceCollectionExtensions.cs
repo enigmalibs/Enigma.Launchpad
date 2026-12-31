@@ -71,9 +71,13 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<MainWindowViewModel>();
             services.AddSingleton<ProfileSwitcherViewModel>();
 
+            services.AddSingleton<WorkspacePrompts>();
+            services.AddSingleton<TileIcons>();
+            services.AddSingleton<WorkspacePageFactory>();
             services.AddTransient<WorkspacesPageView>();
             services.AddSingleton<WorkspacesPageViewModel>();
 
+            services.AddSingleton<ProfileTransfer>();
             services.AddTransient<ProfilesPageView>();
             services.AddSingleton<ProfilesPageViewModel>();
 

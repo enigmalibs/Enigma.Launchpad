@@ -153,7 +153,7 @@ public sealed class ShortcutViewModel : ObservableObject
     /// Gets a value indicating whether the tile can look its icon up again: an application's, a link's or a
     /// document's can, a folder's has none to find.
     /// </summary>
-    public bool CanFindIcon => _page.CanFindIcons(Kind);
+    public bool CanFindIcon => _page.Icons.CanFind(Kind);
 
     /// <summary>
     /// Gets a value indicating whether the shortcut can be run with other arguments than its default ones: an
@@ -309,25 +309,25 @@ public sealed class ShortcutViewModel : ObservableObject
         MoveDownCommand.NotifyCanExecuteChanged();
     }
 
-    // Never faults: the page answers null for any icon that cannot be shown or found.
+    // Never faults: the icons answer null for any icon that cannot be shown or found.
     private async Task LoadTargetIconAsync()
     {
         ShortcutIcon? kept = Model.Icon;
 
-        if ((kept is not null) && (_page.ShowIcon(kept) is { } shown))
+        if ((kept is not null) && (_page.Icons.Show(kept) is { } shown))
         {
             TargetIcon = shown;
             return;
         }
 
         // An icon the user chose is never replaced behind their back, even one that no longer shows.
-        if ((kept is { IsCustom: true }) || !_page.CanFindIcons(Kind))
+        if ((kept is { IsCustom: true }) || !_page.Icons.CanFind(Kind))
         {
             return;
         }
 
         string target = Target;
-        IconImage? found = await _page.FindIconAsync(Kind, target);
+        IconImage? found = await _page.Icons.FindAsync(Kind, target);
 
         // An edit may have pointed the shortcut elsewhere, or given it an icon, while this one was looked up.
         if ((found is null) || (target != Target) || (Model.Icon != kept))
@@ -337,6 +337,6 @@ public sealed class ShortcutViewModel : ObservableObject
 
         Shortcut before = Model;
         SetFoundIcon(found);
-        _page.KeepFoundIcon(before, found.Icon);
+        _page.Icons.Keep(before, found.Icon);
     }
 }

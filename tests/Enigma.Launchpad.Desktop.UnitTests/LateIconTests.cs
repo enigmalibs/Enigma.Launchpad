@@ -111,7 +111,7 @@ public sealed class LateIconTests
     private static async Task<WorkspacesPageViewModel> OpenAsync(PageHarness harness)
     {
         harness.Icons.Hold = true;
-        WorkspacesPageViewModel page = new(harness.Session, new ShortcutValidator(), harness.Dialogs, harness.Actions, harness.Icons, harness.Notifications);
+        WorkspacesPageViewModel page = harness.CreateList();
         await page.OnAppearingAsync();
         page.Workspaces[0].OpenCommand.Execute(null);
         return page;

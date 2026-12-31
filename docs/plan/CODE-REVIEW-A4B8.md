@@ -1,6 +1,6 @@
 # CODE-REVIEW-A4B8 — [Medium] Oversized page ViewModels
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-a4b8-page-viewmodels`
 **Run:** feature/2026-12-31-packages-review-release

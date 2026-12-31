@@ -126,7 +126,7 @@ public partial class WorkspacePageView : UserControl
             return false;
         }
 
-        page.ClearDropHints();
+        page.DragDrop.ClearDropHints();
 
         if (DragPayload.TryParse(data.TryGetValue(GroupFormat), out DragPayload? groupPayload))
         {
@@ -181,7 +181,7 @@ public partial class WorkspacePageView : UserControl
         (int index, DropPosition position) = DropPlacement.ColumnSlot(pointer(panel), cells, panel.Bounds.Width);
         GroupViewModel target = page.Groups[index];
 
-        if (!page.MovesGroup(payload, target, position))
+        if (!page.DragDrop.MovesGroup(payload, target, position))
         {
             // Its own place: a drop there moves nothing, so nothing opens; nor is it refused.
             return true;
@@ -189,7 +189,7 @@ public partial class WorkspacePageView : UserControl
 
         if (drop)
         {
-            page.DropGroup(payload, target, position);
+            page.DragDrop.DropGroup(payload, target, position);
         }
         else
         {
@@ -221,14 +221,14 @@ public partial class WorkspacePageView : UserControl
     private static bool ResolveShortcut(WorkspacePageViewModel page, DragPayload payload, object? source, Func<Visual, Point> pointer, bool drop)
     {
         if ((FindAncestor(source, "groupCard") is not { DataContext: GroupViewModel group } card)
-            || !page.CanDropShortcut(payload, group, null))
+            || !page.DragDrop.CanDropShortcut(payload, group, null))
         {
             return false;
         }
 
         (ShortcutViewModel? target, DropPosition position) = TileSlot(card, group, pointer);
 
-        if (!page.MovesShortcut(payload, group, target, position))
+        if (!page.DragDrop.MovesShortcut(payload, group, target, position))
         {
             // Its own place: a drop there moves nothing, so nothing opens; nor is it refused.
             return true;
@@ -236,7 +236,7 @@ public partial class WorkspacePageView : UserControl
 
         if (drop)
         {
-            page.DropShortcut(payload, group, target, position);
+            page.DragDrop.DropShortcut(payload, group, target, position);
         }
         else if (target is not null)
         {
@@ -391,7 +391,7 @@ public partial class WorkspacePageView : UserControl
         }
         finally
         {
-            page.ClearDragState();
+            page.DragDrop.ClearDragState();
             PutTheCopyDown();
             _lift = null;
         }
@@ -406,14 +406,14 @@ public partial class WorkspacePageView : UserControl
 
     private void OnDragLeave(object? sender, DragEventArgs e)
     {
-        Page?.ClearDropHints();
+        Page?.DragDrop.ClearDropHints();
         HideTheCopy();
     }
 
     private void OnDrop(object? sender, DragEventArgs e)
     {
         e.DragEffects = Resolve(e.DataTransfer, e.Source, e.GetPosition, drop: true) ? DragDropEffects.Move : DragDropEffects.None;
-        Page?.ClearDropHints();
+        Page?.DragDrop.ClearDropHints();
         PutTheCopyDown();
         e.Handled = true;
     }

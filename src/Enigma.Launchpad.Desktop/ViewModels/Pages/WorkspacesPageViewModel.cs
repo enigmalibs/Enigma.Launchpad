@@ -33,9 +33,7 @@ public sealed class WorkspacesPageViewModel : ObservableObject, INavigationViewM
     private readonly ILaunchpadSession _session;
     private readonly IShortcutValidator _validator;
     private readonly ILaunchpadDialogs _dialogs;
-    private readonly IShortcutActions _actions;
-    private readonly IShortcutIcons _icons;
-    private readonly IUserNotifications _notifications;
+    private readonly WorkspacePageFactory _openWorkspaces;
 
     private WorkspaceItemViewModel[] _all = [];
 
@@ -43,32 +41,24 @@ public sealed class WorkspacesPageViewModel : ObservableObject, INavigationViewM
     /// Initialises a new instance.
     /// </summary>
     /// <param name="session">The launchpad document.</param>
-    /// <param name="validator">The rules names, titles and targets must meet.</param>
+    /// <param name="validator">The rules a workspace's title must meet.</param>
     /// <param name="dialogs">The questions asked of the user.</param>
-    /// <param name="actions">Opens shortcuts, shows them in their folder, copies their targets.</param>
-    /// <param name="icons">The icons of the tiles: kept with the shortcuts, or found from their targets.</param>
-    /// <param name="notifications">Where a failed icon lookup or a refused move is reported.</param>
+    /// <param name="openWorkspaces">Creates the workspace the user opens.</param>
     public WorkspacesPageViewModel(
         ILaunchpadSession session,
         IShortcutValidator validator,
         ILaunchpadDialogs dialogs,
-        IShortcutActions actions,
-        IShortcutIcons icons,
-        IUserNotifications notifications)
+        WorkspacePageFactory openWorkspaces)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(validator);
         ArgumentNullException.ThrowIfNull(dialogs);
-        ArgumentNullException.ThrowIfNull(actions);
-        ArgumentNullException.ThrowIfNull(icons);
-        ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(openWorkspaces);
 
         _session = session;
         _validator = validator;
         _dialogs = dialogs;
-        _actions = actions;
-        _icons = icons;
-        _notifications = notifications;
+        _openWorkspaces = openWorkspaces;
 
         _session.WorkspacesChanged += OnWorkspacesChanged;
         _session.ActiveProfileChanged += OnWorkspacesChanged;
@@ -182,7 +172,7 @@ public sealed class WorkspacesPageViewModel : ObservableObject, INavigationViewM
             return;
         }
 
-        OpenWorkspace = new WorkspacePageViewModel(workspace.Id, _session, _validator, _dialogs, _actions, _icons, _notifications, Close);
+        OpenWorkspace = _openWorkspaces.Create(workspace.Id, Close);
     }
 
     /// <summary>

@@ -95,7 +95,7 @@
 | CODE-REVIEW-805E | [Medium] Form checks disk on every key   | DONE   | docs/plan/CODE-REVIEW-805E.md |
 | CODE-REVIEW-CB75 | [Medium] Busy clipboard shown as crash   | DONE   | docs/plan/CODE-REVIEW-CB75.md |
 | CODE-REVIEW-E247 | [Medium] UI tests wait fixed delays      | DONE   | docs/plan/CODE-REVIEW-E247.md |
-| CODE-REVIEW-A4B8 | [Medium] Oversized page ViewModels       | TODO   | docs/plan/CODE-REVIEW-A4B8.md |
+| CODE-REVIEW-A4B8 | [Medium] Oversized page ViewModels       | DONE   | docs/plan/CODE-REVIEW-A4B8.md |
 | CODE-REVIEW-8C20 | [Low] Addresses holding another address  | TODO   | docs/plan/CODE-REVIEW-8C20.md |
 | CODE-REVIEW-9C04 | [Low] NUL in a typed path throws         | TODO   | docs/plan/CODE-REVIEW-9C04.md |
 | CODE-REVIEW-98AD | [Low] First Enter after a drag ignored   | TODO   | docs/plan/CODE-REVIEW-98AD.md |
