@@ -1,6 +1,6 @@
 # CODE-REVIEW-AB49 — [Medium] Failed save is never retried
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-ab49-save-retry`
 **Run:** feature/2026-12-31-packages-review-release

@@ -65,7 +65,7 @@ public interface ISettingsService
     AppSettings Update(Func<AppSettings, AppSettings> change);
 
     /// <summary>
-    /// Waits for every change made so far to be written.
+    /// Waits for every change made so far to be written, trying once more when the last save failed.
     /// </summary>
     /// <returns>A task that completes once the last pending save has finished, successfully or not.</returns>
     Task FlushAsync();

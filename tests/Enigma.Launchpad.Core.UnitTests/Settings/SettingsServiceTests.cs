@@ -55,6 +55,23 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task AFailedSave_IsTriedAgainByTheFlush()
+    {
+        string blocked = _temp.CreateFile("blocked", "a file");
+        SettingsService settings = new(new AppPaths(blocked), new FixedTimeProvider(Now), NullLogger<SettingsService>.Instance);
+        settings.Update(current => current with { MinimizeAfterLaunch = true });
+        await settings.FlushAsync();
+
+        File.Delete(blocked);
+        await settings.FlushAsync();
+        DateTime written = File.GetLastWriteTimeUtc(settings.FilePath);
+        await settings.FlushAsync();
+
+        Assert.Contains("\"minimizeAfterLaunch\": true", await File.ReadAllTextAsync(settings.FilePath, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.Equal(written, File.GetLastWriteTimeUtc(settings.FilePath));
+    }
+
+    [Fact]
     public async Task WithoutADataFolder_TheFirstChangeCreatesIt()
     {
         SettingsService settings = new(new AppPaths(_temp.Combine("not-yet")), new FixedTimeProvider(Now), NullLogger<SettingsService>.Instance);

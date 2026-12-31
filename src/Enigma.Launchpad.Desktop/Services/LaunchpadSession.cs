@@ -193,7 +193,7 @@ public interface ILaunchpadSession
     void ImportIntoProfile(Guid id, Profile content);
 
     /// <summary>
-    /// Waits for every change made so far to be written.
+    /// Waits for every change made so far to be written, trying once more when the last save failed.
     /// </summary>
     /// <returns>A task that completes once the last pending save has finished, successfully or not.</returns>
     Task FlushAsync();
@@ -231,6 +231,7 @@ public sealed class LaunchpadSession : ILaunchpadSession
     private Task? _load;
     private Task _saving = Task.CompletedTask;
     private bool _saveQueued;
+    private bool _saveFailed;
     private bool _isReadOnly;
 
     /// <summary>
@@ -500,12 +501,30 @@ public sealed class LaunchpadSession : ILaunchpadSession
     }
 
     /// <inheritdoc />
-    public Task FlushAsync()
+    public async Task FlushAsync()
     {
+        Task saving;
+
         lock (_sync)
         {
-            return _saving;
+            saving = _saving;
         }
+
+        await saving.ConfigureAwait(false);
+
+        lock (_sync)
+        {
+            if (_saveFailed)
+            {
+                // A full disk or a file held by another program may have cleared since: one more try before the
+                // changes are lost.
+                _saving = _saving.ContinueWith(_ => SaveLatestAsync(isRetry: true), TaskScheduler.Default).Unwrap();
+            }
+
+            saving = _saving;
+        }
+
+        await saving.ConfigureAwait(false);
     }
 
     /// <summary>
@@ -586,7 +605,7 @@ public sealed class LaunchpadSession : ILaunchpadSession
         }
 
         _saveQueued = true;
-        _saving = _saving.ContinueWith(_ => SaveLatestAsync(), TaskScheduler.Default).Unwrap();
+        _saving = _saving.ContinueWith(_ => SaveLatestAsync(isRetry: false), TaskScheduler.Default).Unwrap();
     }
 
     private async Task LoadCoreAsync()
@@ -622,9 +641,10 @@ public sealed class LaunchpadSession : ILaunchpadSession
         }
     }
 
-    private async Task SaveLatestAsync()
+    private async Task SaveLatestAsync(bool isRetry)
     {
         LaunchpadData snapshot;
+        bool saved = false;
 
         lock (_sync)
         {
@@ -635,11 +655,24 @@ public sealed class LaunchpadSession : ILaunchpadSession
         try
         {
             await _store.SaveAsync(snapshot).ConfigureAwait(false);
+            saved = true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "The launchpad file {Path} could not be written", _store.FilePath);
-            _notifications.ShowError("Your changes could not be saved", exception.Message);
+
+            if (!isRetry)
+            {
+                // The save being retried has already said so.
+                _notifications.ShowError("Your changes could not be saved", exception.Message);
+            }
+        }
+        finally
+        {
+            lock (_sync)
+            {
+                _saveFailed = !saved;
+            }
         }
     }
 }

@@ -53,6 +53,7 @@ public sealed class SettingsService : ISettingsService
     private AppSettings _current = AppSettings.Defaults;
     private Task _saving = Task.CompletedTask;
     private bool _saveQueued;
+    private bool _saveFailed;
 
     /// <summary>
     /// Initialises a new instance.
@@ -132,12 +133,30 @@ public sealed class SettingsService : ISettingsService
     }
 
     /// <inheritdoc />
-    public Task FlushAsync()
+    public async Task FlushAsync()
     {
+        Task saving;
+
         lock (_sync)
         {
-            return _saving;
+            saving = _saving;
         }
+
+        await saving.ConfigureAwait(false);
+
+        lock (_sync)
+        {
+            if (_saveFailed)
+            {
+                // A full disk or a file held by another program may have cleared since: one more try before the
+                // changes are lost.
+                _saving = _saving.ContinueWith(_ => SaveLatestAsync(), TaskScheduler.Default).Unwrap();
+            }
+
+            saving = _saving;
+        }
+
+        await saving.ConfigureAwait(false);
     }
 
     /// <summary>
@@ -220,6 +239,7 @@ public sealed class SettingsService : ISettingsService
     private async Task SaveLatestAsync()
     {
         AppSettings snapshot;
+        bool saved = false;
 
         lock (_sync)
         {
@@ -232,10 +252,18 @@ public sealed class SettingsService : ISettingsService
             string json = JsonSerializer.Serialize(snapshot, SerializerOptions);
             Directory.CreateDirectory(_paths.DataDirectory);
             await AtomicFile.WriteAllTextAsync(FilePath, json).ConfigureAwait(false);
+            saved = true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(exception, "The settings could not be saved to {Path}", FilePath);
+        }
+        finally
+        {
+            lock (_sync)
+            {
+                _saveFailed = !saved;
+            }
         }
     }
 }
