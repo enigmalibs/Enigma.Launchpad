@@ -105,5 +105,5 @@
 | CODE-REVIEW-E7F9 | [Low] Texts that forget documents        | DONE   | docs/plan/CODE-REVIEW-E7F9.md |
 | CODE-REVIEW-653F | [Low] Hard-coded colours                 | DONE   | docs/plan/CODE-REVIEW-653F.md |
 | CODE-REVIEW-37E4 | [Low] Main window registered transient   | DONE   | docs/plan/CODE-REVIEW-37E4.md |
-| CODE-REVIEW-5D22 | [Low] install.sh mangles special paths   | TODO   | docs/plan/CODE-REVIEW-5D22.md |
+| CODE-REVIEW-5D22 | [Low] install.sh mangles special paths   | DONE   | docs/plan/CODE-REVIEW-5D22.md |
 | FEATURE-7366     | Release 1.7.0                            | TODO   | docs/plan/FEATURE-7366.md     |

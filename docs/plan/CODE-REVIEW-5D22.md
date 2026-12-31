@@ -1,6 +1,6 @@
 # CODE-REVIEW-5D22 — [Low] install.sh mangles special paths
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-5d22-install-exec`
 **Run:** feature/2026-12-31-packages-review-release
