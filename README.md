@@ -4,10 +4,9 @@ A cross-platform desktop launcher for your **applications**, **folders**, **link
 [Avalonia 12](https://avaloniaui.net/), [Enigma.Avalonia.Desktop](https://www.nuget.org/packages/Enigma.Avalonia.Desktop)
 and [Enigma.Icons.Avalonia](https://www.nuget.org/packages/Enigma.Icons.Avalonia).
 
-> **What's new in 1.6** — the application icon fills its frame: the same rocket, larger, in the taskbar, the window,
-> the About dialog and the installers (on Linux, run the installer again to get it). 1.5 before it: the icon dropped
-> its dark tile, and `buildmsi.ps1` or `buildmsi.bat` builds the Windows installer in one command. See
-> [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 1.7** — your changes are safer (an icon that arrives late no longer undoes them, a save that fails
+> says so and is tried again), documents are opened and never run, downloads and imports have limits, and every library
+> is up to date. 1.6 before it: the application icon fills its frame. See [RELEASENOTES.md](RELEASENOTES.md).
 
 **Workspaces**, the main page of the navigation rail and where the launchpad opens, are a profile's own collections
 of shortcuts: each has a title, a line saying what it is for and a glyph, and holds groups of applications, folders,
@@ -79,8 +78,9 @@ Your preferences are kept beside it in `settings.json`. An unreadable settings f
 
 Website icons are also cached beside it, in an `icons` folder, so a new shortcut to a site seen before gets its
 icon at once. To find one, the launchpad asks the site itself — its home page, the web app manifest it links and its
-icon files, never the address a shortcut points to, and without cookies — at most once a week per site; a site that
-cannot be reached keeps the icon it had. The folder is only a cache: deleting it is safe.
+icon files, never the address a shortcut points to, and without cookies — at most once a week per site, whether it has
+an icon or not; a site that cannot be reached keeps the icon it had, and is asked again at the next start. A site on
+the internet cannot lead it to an address of your own network. The folder is only a cache: deleting it is safe.
 
 ### Export files
 
@@ -104,13 +104,13 @@ descriptions and icons), but no internal identities and no folded state:
 ```
 
 A file of the earlier format — version 1, with `applications`, `directories` and `urls` lists from before
-workspaces — is still read, into one *Shortcuts* workspace. A file that is not such an export, or is damaged, is
-refused with the reason. Inside one, an entry the forms would refuse — a blank name or title, a relative path, an
-address other than http or https, a description over 200 characters, a group of a kind this version does not know —
-is left out with everything in it, and the import says how many entries were. Paths need not exist on the machine
-importing them, and an application's command need not be on its `PATH`.
-An icon is a PNG image in base64; one that is not, or is over 256 KB, is dropped and its shortcut kept. A group width
-this version does not know is read as the full width.
+workspaces — is still read, into one *Shortcuts* workspace. A file that is not such an export, is damaged, or is
+over 64 MB is refused with the reason. Inside one, an entry the forms would refuse — a blank name or title, a
+relative path, an address other than http or https, a description over 200 characters, a group of a kind this version
+does not know — is left out with everything in it, and the import says how many entries were. Paths need not exist on
+the machine importing them, and an application's command need not be on its `PATH`.
+An icon is a PNG image in base64; one that is not, or is over 256 KB, is dropped and its shortcut kept. One of more
+than 4 million pixels is not shown. A group width this version does not know is read as the full width.
 
 ## Requirements
 

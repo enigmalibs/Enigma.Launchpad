@@ -35,7 +35,7 @@ public sealed class ProfileExportImportTests : IDisposable
 
         _store = new FakeLaunchpadStore(data with { Profiles = [work, data.Profiles[1]] });
         _session = new LaunchpadSession(_store, new RecordingNotifications(), NullLogger<LaunchpadSession>.Instance);
-        _page = new ProfilesPageViewModel(_session, new ShortcutValidator(), _dialogs, _exchange, _picker, _notifications);
+        _page = new ProfilesPageViewModel(_session, new ShortcutValidator(), _dialogs, new ProfileTransfer(_dialogs, _exchange, _picker, _notifications));
     }
 
     private ProfileItemViewModel Work => _page.Profiles.Single(profile => profile.Name == "Work");
@@ -262,7 +262,7 @@ public sealed class ProfileExportImportTests : IDisposable
     [InlineData("  Work  ", "Work shortcuts.json")]
     [InlineData("Work/Home", "Work_Home shortcuts.json")]
     public void ExportFileName_IsNamedAfterTheProfile_AndAlwaysAFileName(string profile, string expected)
-        => Assert.Equal(expected, ProfilesPageViewModel.ExportFileName(profile));
+        => Assert.Equal(expected, ProfileTransfer.ExportFileName(profile));
 
     [Theory]
     [InlineData(0, 0, 0, "Everything ticked was already there.")]
@@ -272,7 +272,7 @@ public sealed class ProfileExportImportTests : IDisposable
     [InlineData(1, 0, 0, "1 new workspace added.")]
     [InlineData(2, 3, 4, "4 shortcuts, 3 new groups and 2 new workspaces added.")]
     public void Added_WordsWhatAnImportAdded(int workspaces, int groups, int shortcuts, string expected)
-        => Assert.Equal(expected, ProfilesPageViewModel.Added(workspaces, groups, shortcuts));
+        => Assert.Equal(expected, ProfileTransfer.Added(workspaces, groups, shortcuts));
 
     private async Task<string> ExportFileAsync(Profile content)
     {

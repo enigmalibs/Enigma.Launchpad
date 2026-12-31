@@ -40,7 +40,7 @@ public interface IShortcutActions
     /// Copies a shortcut's target to the clipboard.
     /// </summary>
     /// <param name="shortcut">The shortcut.</param>
-    /// <returns>A task that completes once the clipboard has it.</returns>
+    /// <returns>A task that completes once the clipboard has it, or once the user was told that it has not.</returns>
     Task CopyTargetAsync(Shortcut shortcut);
 
     /// <summary>
@@ -101,10 +101,14 @@ public sealed class ShortcutActions : IShortcutActions
     public bool OpenInTerminal(Shortcut shortcut) => StepAsideAfter(_launcher.OpenInTerminal(shortcut));
 
     /// <inheritdoc />
-    public Task CopyTargetAsync(Shortcut shortcut)
+    public async Task CopyTargetAsync(Shortcut shortcut)
     {
         ArgumentNullException.ThrowIfNull(shortcut);
-        return _clipboard.SetTextAsync(shortcut.Target);
+
+        if (!await _clipboard.TrySetTextAsync(shortcut.Target))
+        {
+            _notifications.ShowError("Nothing was copied", "The clipboard is in use by another program. Try again in a moment.");
+        }
     }
 
     /// <inheritdoc />

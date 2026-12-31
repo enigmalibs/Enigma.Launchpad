@@ -29,7 +29,7 @@ public sealed class ProfilesPageViewModelTests
         _store = new FakeLaunchpadStore(data with { Profiles = [work, data.Profiles[1]] });
         _session = new LaunchpadSession(_store, new RecordingNotifications(), NullLogger<LaunchpadSession>.Instance);
         ShortcutValidator validator = new();
-        _page = new ProfilesPageViewModel(_session, validator, _dialogs, new ShortcutExchange(validator), new FakePathPicker(), new RecordingNotifications());
+        _page = new ProfilesPageViewModel(_session, validator, _dialogs, new ProfileTransfer(_dialogs, new ShortcutExchange(validator), new FakePathPicker(), new RecordingNotifications()));
     }
 
     private ProfileItemViewModel Work => _page.Profiles.Single(profile => profile.Name == "Work");

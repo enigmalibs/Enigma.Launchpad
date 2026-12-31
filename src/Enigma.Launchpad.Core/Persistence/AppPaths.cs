@@ -9,16 +9,23 @@ namespace Enigma.Launchpad.Core.Persistence;
 public interface IAppPaths
 {
     /// <summary>
-    /// Gets the directory holding the user's data, creating it if it does not exist.
+    /// Gets the directory holding the user's data. It may not exist yet: whoever writes to it creates it, so reading
+    /// this never fails.
     /// </summary>
     string DataDirectory { get; }
 
     /// <summary>
-    /// Builds the absolute path of a file inside the data directory, creating the directory if needed.
+    /// Builds the absolute path of a file inside the data directory, whether either exists or not.
     /// </summary>
     /// <param name="fileName">The file's name.</param>
     /// <returns>The absolute path.</returns>
     string GetDataFile(string fileName);
+
+    /// <summary>
+    /// Creates the data directory when nothing was saved in it yet, so it can be shown to the user.
+    /// </summary>
+    /// <returns><see langword="false"/> when it does not exist and cannot be created.</returns>
+    bool TryCreateDataDirectory();
 }
 
 /// <summary>
@@ -36,11 +43,11 @@ public sealed class AppPaths : IAppPaths
     private readonly string _root;
 
     /// <summary>
-    /// Initialises a new instance using the operating system's per-user location.
+    /// Initialises a new instance using the operating system's per-user location, whether it exists yet or not.
     /// </summary>
     public AppPaths()
         : this(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create),
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify),
             FolderName))
     {
     }
@@ -57,19 +64,26 @@ public sealed class AppPaths : IAppPaths
     }
 
     /// <inheritdoc />
-    public string DataDirectory
-    {
-        get
-        {
-            Directory.CreateDirectory(_root);
-            return _root;
-        }
-    }
+    public string DataDirectory => _root;
 
     /// <inheritdoc />
     public string GetDataFile(string fileName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         return Path.Combine(DataDirectory, fileName);
+    }
+
+    /// <inheritdoc />
+    public bool TryCreateDataDirectory()
+    {
+        try
+        {
+            Directory.CreateDirectory(_root);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 }

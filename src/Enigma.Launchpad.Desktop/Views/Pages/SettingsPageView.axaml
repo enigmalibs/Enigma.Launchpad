@@ -48,7 +48,7 @@
 
           <TextBlock Text="Launching" Classes="sectionHeader" />
           <controls:SettingsCard Header="Minimize after opening a shortcut"
-                                 Description="Step aside once an application, a folder or a link is opened."
+                                 Description="Step aside once a shortcut is opened."
                                  IconData="{ei:IconGeometry ArrowsIn}">
             <ToggleSwitch x:Name="MinimizeSwitch"
                           IsChecked="{Binding MinimizeAfterLaunch, Mode=TwoWay}"

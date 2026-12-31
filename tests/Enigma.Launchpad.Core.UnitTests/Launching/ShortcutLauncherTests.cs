@@ -56,7 +56,7 @@ public sealed class ShortcutLauncherTests : IDisposable
     }
 
     [Fact]
-    public void Launch_OpensADocumentThroughTheShell_InItsOwnFolder()
+    public void Launch_OpensADocumentWithTheSystem_InItsOwnFolder()
     {
         string report = _temp.CreateFile(Path.Combine("docs", "report.pdf"));
 
@@ -64,10 +64,48 @@ public sealed class ShortcutLauncherTests : IDisposable
 
         Assert.True(result.Succeeded);
         ProcessStartInfo started = Assert.Single(_starter.Started);
-        Assert.Equal(report, started.FileName);
-        Assert.True(started.UseShellExecute);
+        Assert.Equal(report, OperatingSystem.IsWindows() ? started.FileName : Assert.Single(started.ArgumentList));
         Assert.Equal(_temp.Combine("docs"), started.WorkingDirectory);
         Assert.Empty(started.Arguments);
+    }
+
+    [Theory]
+    [InlineData("Linux", "xdg-open")]
+    [InlineData("MacOS", "open")]
+    public void ADocumentOutsideWindows_IsHandedToTheOpener_AndNeverStartedItself(string platform, string opener)
+    {
+        const string script = "/home/me/it's \"mine\" $(x)/notes.sh";
+
+        ProcessStartInfo info = ShortcutLauncher.BuildLaunchStartInfo(Enum.Parse<DesktopPlatform>(platform), ShortcutKind.Document, Shortcut("Notes", script));
+
+        Assert.Equal(opener, info.FileName);
+        Assert.False(info.UseShellExecute);
+        Assert.Equal([script], info.ArgumentList);
+    }
+
+    [Fact]
+    public void ADocumentOnWindows_IsOpenedByTheShell()
+    {
+        ProcessStartInfo info = ShortcutLauncher.BuildLaunchStartInfo(DesktopPlatform.Windows, ShortcutKind.Document, Shortcut("Report", @"C:\docs\report.pdf"));
+
+        Assert.Equal(@"C:\docs\report.pdf", info.FileName);
+        Assert.True(info.UseShellExecute);
+        Assert.Empty(info.ArgumentList);
+    }
+
+    [Fact]
+    public void Launch_OfAnExecutableFileAsADocument_DoesNotRunIt()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Files have no executable bit on Windows.");
+
+        string script = _temp.CreateFile("notes.sh", "#!/bin/sh\n");
+        MakeExecutable(script);
+
+        Assert.True(_launcher.Launch(ShortcutKind.Document, Shortcut("Notes", script)).Succeeded);
+
+        ProcessStartInfo started = Assert.Single(_starter.Started);
+        Assert.NotEqual(script, started.FileName);
+        Assert.False(started.UseShellExecute);
     }
 
     [Fact]
@@ -361,6 +399,14 @@ public sealed class ShortcutLauncherTests : IDisposable
 
         Assert.Equal(Path.GetDirectoryName("/opt/tool/bin/tool"), info.FileName);
         Assert.True(info.UseShellExecute);
+    }
+
+    private static void MakeExecutable(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
     }
 
     private static Shortcut Shortcut(string name, string target, string? arguments = null)

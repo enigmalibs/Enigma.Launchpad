@@ -16,7 +16,8 @@ namespace Enigma.Launchpad.Desktop.Services;
 /// The workspace accessors act on the profile in use. The profile and workspace operations change the document like
 /// any other edit, and announce themselves through <see cref="ProfilesChanged"/>, <see cref="ActiveProfileChanged"/>
 /// and <see cref="WorkspacesChanged"/>, raised on the thread that made the change once it is in place. An open
-/// workspace saving its own groups (<see cref="UpdateGroups"/>) announces nothing: it is the one that changed them.
+/// workspace saving its own groups (<see cref="UpdateGroups"/>) or an icon announces nothing: it is the one that
+/// changed them.
 /// </remarks>
 public interface ILaunchpadSession
 {
@@ -65,6 +66,14 @@ public interface ILaunchpadSession
     /// <param name="groups">Its groups now, in display order.</param>
     /// <exception cref="ArgumentException">The profile in use has no such workspace.</exception>
     void UpdateGroups(Guid workspaceId, IReadOnlyList<ShortcutGroup> groups);
+
+    /// <summary>
+    /// Gives a shortcut the icon found for it and saves the document in the background. Only that shortcut changes,
+    /// wherever it is now, so an answer that comes late never undoes anything; nothing is raised.
+    /// </summary>
+    /// <param name="before">The shortcut as it was when its icon was looked up.</param>
+    /// <param name="icon">The icon found; left aside when the shortcut is gone, or its target or icon has changed since.</param>
+    void KeepFoundIcon(Shortcut before, ShortcutIcon icon);
 
     /// <summary>
     /// Moves a group, with its shortcuts, from one workspace of the profile in use to the end of another.
@@ -184,7 +193,7 @@ public interface ILaunchpadSession
     void ImportIntoProfile(Guid id, Profile content);
 
     /// <summary>
-    /// Waits for every change made so far to be written.
+    /// Waits for every change made so far to be written, trying once more when the last save failed.
     /// </summary>
     /// <returns>A task that completes once the last pending save has finished, successfully or not.</returns>
     Task FlushAsync();
@@ -222,6 +231,7 @@ public sealed class LaunchpadSession : ILaunchpadSession
     private Task? _load;
     private Task _saving = Task.CompletedTask;
     private bool _saveQueued;
+    private bool _saveFailed;
     private bool _isReadOnly;
 
     /// <summary>
@@ -309,6 +319,23 @@ public sealed class LaunchpadSession : ILaunchpadSession
 
             _current = _current.WithProfile(profile.ReplaceWorkspace(workspace with { Groups = groups }));
             QueueSave();
+        }
+    }
+
+    /// <inheritdoc />
+    public void KeepFoundIcon(Shortcut before, ShortcutIcon icon)
+    {
+        lock (_sync)
+        {
+            EnsureLoaded();
+
+            LaunchpadData changed = _current.WithFoundIcon(before, icon);
+
+            if (!ReferenceEquals(changed, _current))
+            {
+                _current = changed;
+                QueueSave();
+            }
         }
     }
 
@@ -474,12 +501,30 @@ public sealed class LaunchpadSession : ILaunchpadSession
     }
 
     /// <inheritdoc />
-    public Task FlushAsync()
+    public async Task FlushAsync()
     {
+        Task saving;
+
         lock (_sync)
         {
-            return _saving;
+            saving = _saving;
         }
+
+        await saving.ConfigureAwait(false);
+
+        lock (_sync)
+        {
+            if (_saveFailed)
+            {
+                // A full disk or a file held by another program may have cleared since: one more try before the
+                // changes are lost.
+                _saving = _saving.ContinueWith(_ => SaveLatestAsync(isRetry: true), TaskScheduler.Default).Unwrap();
+            }
+
+            saving = _saving;
+        }
+
+        await saving.ConfigureAwait(false);
     }
 
     /// <summary>
@@ -560,7 +605,7 @@ public sealed class LaunchpadSession : ILaunchpadSession
         }
 
         _saveQueued = true;
-        _saving = _saving.ContinueWith(_ => SaveLatestAsync(), TaskScheduler.Default).Unwrap();
+        _saving = _saving.ContinueWith(_ => SaveLatestAsync(isRetry: false), TaskScheduler.Default).Unwrap();
     }
 
     private async Task LoadCoreAsync()
@@ -596,9 +641,10 @@ public sealed class LaunchpadSession : ILaunchpadSession
         }
     }
 
-    private async Task SaveLatestAsync()
+    private async Task SaveLatestAsync(bool isRetry)
     {
         LaunchpadData snapshot;
+        bool saved = false;
 
         lock (_sync)
         {
@@ -609,11 +655,24 @@ public sealed class LaunchpadSession : ILaunchpadSession
         try
         {
             await _store.SaveAsync(snapshot).ConfigureAwait(false);
+            saved = true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(exception, "The launchpad file {Path} could not be written", _store.FilePath);
-            _notifications.ShowError("Your changes could not be saved", exception.Message);
+
+            if (!isRetry)
+            {
+                // The save being retried has already said so.
+                _notifications.ShowError("Your changes could not be saved", exception.Message);
+            }
+        }
+        finally
+        {
+            lock (_sync)
+            {
+                _saveFailed = !saved;
+            }
         }
     }
 }

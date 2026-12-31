@@ -57,6 +57,12 @@ public partial class WorkspacePageView : UserControl
     /// </summary>
     private const double DragThreshold = 4;
 
+    /// <summary>
+    /// What leaves the workspace, as in a browser.
+    /// </summary>
+    private static readonly KeyGesture BackKey = new(Key.Left, KeyModifiers.Alt);
+
+    private TopLevel? _window;
     private object? _dragCandidate;
     private PointerPressedEventArgs? _dragTrigger;
     private Point _dragOrigin;
@@ -81,10 +87,29 @@ public partial class WorkspacePageView : UserControl
         AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel);
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         AddHandler(Button.ClickEvent, OnClick, RoutingStrategies.Bubble);
     }
 
     private WorkspacePageViewModel? Page => DataContext as WorkspacePageViewModel;
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+
+        // On the window, and before the focused control: the key works wherever the focus is.
+        _window = TopLevel.GetTopLevel(this);
+        _window?.AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _window?.RemoveHandler(KeyDownEvent, OnWindowKeyDown);
+        _window = null;
+        base.OnDetachedFromVisualTree(e);
+    }
 
     /// <summary>
     /// Finds what a drop at a point of the page lands on, and acts on it.
@@ -102,7 +127,7 @@ public partial class WorkspacePageView : UserControl
             return false;
         }
 
-        page.ClearDropHints();
+        page.DragDrop.ClearDropHints();
 
         if (DragPayload.TryParse(data.TryGetValue(GroupFormat), out DragPayload? groupPayload))
         {
@@ -157,7 +182,7 @@ public partial class WorkspacePageView : UserControl
         (int index, DropPosition position) = DropPlacement.ColumnSlot(pointer(panel), cells, panel.Bounds.Width);
         GroupViewModel target = page.Groups[index];
 
-        if (!page.MovesGroup(payload, target, position))
+        if (!page.DragDrop.MovesGroup(payload, target, position))
         {
             // Its own place: a drop there moves nothing, so nothing opens; nor is it refused.
             return true;
@@ -165,7 +190,7 @@ public partial class WorkspacePageView : UserControl
 
         if (drop)
         {
-            page.DropGroup(payload, target, position);
+            page.DragDrop.DropGroup(payload, target, position);
         }
         else
         {
@@ -197,14 +222,14 @@ public partial class WorkspacePageView : UserControl
     private static bool ResolveShortcut(WorkspacePageViewModel page, DragPayload payload, object? source, Func<Visual, Point> pointer, bool drop)
     {
         if ((FindAncestor(source, "groupCard") is not { DataContext: GroupViewModel group } card)
-            || !page.CanDropShortcut(payload, group, null))
+            || !page.DragDrop.CanDropShortcut(payload, group, null))
         {
             return false;
         }
 
         (ShortcutViewModel? target, DropPosition position) = TileSlot(card, group, pointer);
 
-        if (!page.MovesShortcut(payload, group, target, position))
+        if (!page.DragDrop.MovesShortcut(payload, group, target, position))
         {
             // Its own place: a drop there moves nothing, so nothing opens; nor is it refused.
             return true;
@@ -212,7 +237,7 @@ public partial class WorkspacePageView : UserControl
 
         if (drop)
         {
-            page.DropShortcut(payload, group, target, position);
+            page.DragDrop.DropShortcut(payload, group, target, position);
         }
         else if (target is not null)
         {
@@ -272,6 +297,18 @@ public partial class WorkspacePageView : UserControl
         }
 
         return sizes;
+    }
+
+    private void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        // Not a button's HotKey, which would act behind an open form and take away the page the form is for.
+        if (e.Handled || !BackKey.Matches(e) || !IsEffectivelyVisible || (sender is MainWindow { HostDialog.IsOpen: true }))
+        {
+            return;
+        }
+
+        Page?.BackCommand.Execute(null);
+        e.Handled = true;
     }
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -355,7 +392,7 @@ public partial class WorkspacePageView : UserControl
         }
         finally
         {
-            page.ClearDragState();
+            page.DragDrop.ClearDragState();
             PutTheCopyDown();
             _lift = null;
         }
@@ -370,16 +407,26 @@ public partial class WorkspacePageView : UserControl
 
     private void OnDragLeave(object? sender, DragEventArgs e)
     {
-        Page?.ClearDropHints();
+        Page?.DragDrop.ClearDropHints();
         HideTheCopy();
     }
 
     private void OnDrop(object? sender, DragEventArgs e)
     {
         e.DragEffects = Resolve(e.DataTransfer, e.Source, e.GetPosition, drop: true) ? DragDropEffects.Move : DragDropEffects.None;
-        Page?.ClearDropHints();
+        Page?.DragDrop.ClearDropHints();
         PutTheCopyDown();
         e.Handled = true;
+    }
+
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        // The click to ignore is the one the end of a drag may bring, not every drag brings one, and a key never does.
+        // Only the keys that press a button: Escape ends a drag with the button still down, and its click may follow.
+        if (e.Key is Key.Enter or Key.Space)
+        {
+            _suppressNextClick = false;
+        }
     }
 
     private void OnClick(object? sender, RoutedEventArgs e)

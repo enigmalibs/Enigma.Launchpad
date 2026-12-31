@@ -43,8 +43,9 @@ public interface IWebsiteIcons
 /// something merely because a page was shown. Opening a link is the user's choice; drawing its tile is not.
 /// </para>
 /// <para>
-/// An icon stored less than a week ago is shown without asking the site. An older one is fetched again; when
-/// that brings nothing — offline, or the site has dropped its icon — the stored one is shown still.
+/// What a site answered less than a week ago — its icon, or that it has none — is shown without asking the site. An
+/// older answer is asked for again; when that brings nothing — offline, or the site has dropped its icon — the stored
+/// icon is shown still. A site that could not be asked is asked again the next time the application runs.
 /// </para>
 /// </remarks>
 public sealed class WebsiteIcons : IWebsiteIcons
@@ -119,17 +120,25 @@ public sealed class WebsiteIcons : IWebsiteIcons
     private async Task<byte[]?> LoadAsync(Uri site, bool refresh)
     {
         StoredWebsiteIcon? stored = await ReadStoredAsync(site);
-        byte[]? previous = (stored is null) ? null : TryNormalize(stored.Bytes, site, LogLevel.Debug);
+        byte[]? previous = stored is { HasIcon: true } ? TryNormalize(stored.Bytes, site, LogLevel.Debug) : null;
 
-        if (!refresh && (stored is { IsFresh: true }) && (previous is not null))
+        if (!refresh && (stored is { IsFresh: true }) && (!stored.HasIcon || (previous is not null)))
         {
             return previous;
         }
 
-        if ((await FetchAsync(site) is { } fetched) && (TryNormalize(fetched, site, LogLevel.Warning) is { } icon))
+        WebsiteIconAnswer answer = await FetchAsync(site);
+
+        if ((answer.Icon is { } fetched) && (TryNormalize(fetched, site, LogLevel.Warning) is { } icon))
         {
             await StoreAsync(site, fetched);
             return icon;
+        }
+
+        if (answer.IsSettled)
+        {
+            // Stored again even when it is the same: the week starts over.
+            await StoreAsync(site, (previous is null) || (stored is null) ? StoredWebsiteIcon.NoIcon : stored.Bytes);
         }
 
         // Offline, or the site offers nothing now: the last icon it had beats the glyph.
@@ -149,7 +158,7 @@ public sealed class WebsiteIcons : IWebsiteIcons
         }
     }
 
-    private async Task<byte[]?> FetchAsync(Uri site)
+    private async Task<WebsiteIconAnswer> FetchAsync(Uri site)
     {
         try
         {
@@ -158,7 +167,7 @@ public sealed class WebsiteIcons : IWebsiteIcons
         catch (Exception exception)
         {
             _logger.LogWarning(exception, "Reading the icon of {Site} failed", site);
-            return null;
+            return WebsiteIconAnswer.Unknown;
         }
     }
 

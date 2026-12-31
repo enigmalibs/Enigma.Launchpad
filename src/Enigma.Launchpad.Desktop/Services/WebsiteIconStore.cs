@@ -9,11 +9,22 @@ using Enigma.Launchpad.Core.Persistence;
 namespace Enigma.Launchpad.Desktop.Services;
 
 /// <summary>
-/// A website's icon as last stored on disk.
+/// A website's icon as last stored on disk, or that the site has none.
 /// </summary>
-/// <param name="Bytes">The icon file, as the site served it.</param>
+/// <param name="Bytes">The icon file, as the site served it; <see cref="NoIcon"/> for a site without one.</param>
 /// <param name="IsFresh">Whether it is recent enough to show without asking the site again.</param>
-public sealed record StoredWebsiteIcon(byte[] Bytes, bool IsFresh);
+public sealed record StoredWebsiteIcon(byte[] Bytes, bool IsFresh)
+{
+    /// <summary>
+    /// What is stored for a site that answered and has no icon: an empty file.
+    /// </summary>
+    public static readonly byte[] NoIcon = [];
+
+    /// <summary>
+    /// Gets a value indicating whether the site had an icon.
+    /// </summary>
+    public bool HasIcon => Bytes.Length > 0;
+}
 
 /// <summary>
 /// Keeps website icons on disk between sessions, so a site is asked for its icon at most once a week and an
@@ -34,7 +45,7 @@ public interface IWebsiteIconStore
     /// Stores a site's icon, replacing any earlier one.
     /// </summary>
     /// <param name="site">The site's root address.</param>
-    /// <param name="icon">The icon file's bytes.</param>
+    /// <param name="icon">The icon file's bytes, or <see cref="StoredWebsiteIcon.NoIcon"/> for a site without one.</param>
     /// <param name="cancellationToken">Stops the write before the stored icon is replaced.</param>
     /// <returns>A task that completes once the icon is stored.</returns>
     /// <exception cref="IOException">The file could not be written.</exception>

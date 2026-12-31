@@ -147,21 +147,13 @@ public sealed class ShortcutViewModel : ObservableObject
     /// Gets the tile's tooltip: the full target, the arguments when there are any, and the whole description on a
     /// line of its own, since the tile may cut it short.
     /// </summary>
-    public string ToolTip
-    {
-        get
-        {
-            string target = string.IsNullOrWhiteSpace(Model.Arguments) ? Target : $"{Target} {Model.Arguments}";
-
-            return HasDescription ? $"{target}{Environment.NewLine}{Description}" : target;
-        }
-    }
+    public string ToolTip => ShortcutTexts.ToolTip(Model);
 
     /// <summary>
     /// Gets a value indicating whether the tile can look its icon up again: an application's, a link's or a
     /// document's can, a folder's has none to find.
     /// </summary>
-    public bool CanFindIcon => _page.CanFindIcons(Kind);
+    public bool CanFindIcon => _page.Icons.CanFind(Kind);
 
     /// <summary>
     /// Gets a value indicating whether the shortcut can be run with other arguments than its default ones: an
@@ -317,25 +309,25 @@ public sealed class ShortcutViewModel : ObservableObject
         MoveDownCommand.NotifyCanExecuteChanged();
     }
 
-    // Never faults: the page answers null for any icon that cannot be shown or found.
+    // Never faults: the icons answer null for any icon that cannot be shown or found.
     private async Task LoadTargetIconAsync()
     {
         ShortcutIcon? kept = Model.Icon;
 
-        if ((kept is not null) && (_page.ShowIcon(kept) is { } shown))
+        if ((kept is not null) && (_page.Icons.Show(kept) is { } shown))
         {
             TargetIcon = shown;
             return;
         }
 
         // An icon the user chose is never replaced behind their back, even one that no longer shows.
-        if ((kept is { IsCustom: true }) || !_page.CanFindIcons(Kind))
+        if ((kept is { IsCustom: true }) || !_page.Icons.CanFind(Kind))
         {
             return;
         }
 
         string target = Target;
-        IconImage? found = await _page.FindIconAsync(Kind, target);
+        IconImage? found = await _page.Icons.FindAsync(Kind, target);
 
         // An edit may have pointed the shortcut elsewhere, or given it an icon, while this one was looked up.
         if ((found is null) || (target != Target) || (Model.Icon != kept))
@@ -343,7 +335,8 @@ public sealed class ShortcutViewModel : ObservableObject
             return;
         }
 
+        Shortcut before = Model;
         SetFoundIcon(found);
-        _page.KeepFoundIcon(this);
+        _page.Icons.Keep(before, found.Icon);
     }
 }

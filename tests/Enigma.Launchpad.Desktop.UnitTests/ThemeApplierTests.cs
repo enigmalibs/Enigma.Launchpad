@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Avalonia;
+using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Enigma.Launchpad.Core.Settings;
@@ -34,6 +35,21 @@ public sealed class ThemeApplierHeadlessTests
     private readonly HeadlessAvaloniaFixture _fixture;
 
     public ThemeApplierHeadlessTests(HeadlessAvaloniaFixture fixture) => _fixture = fixture;
+
+    [Theory]
+    [InlineData("Dark")]
+    [InlineData("Light")]
+    public void TheColoursTheLauncherAdds_Resolve(string variant)
+        => _fixture.Run(() =>
+        {
+            Application application = Application.Current ?? throw new InvalidOperationException("No application.");
+            ThemeVariant theme = variant == "Dark" ? ThemeVariant.Dark : ThemeVariant.Light;
+
+            Assert.True(application.TryGetResource("LaunchpadOnColourBrush", theme, out object? brush));
+            Assert.IsAssignableFrom<IBrush>(brush);
+            Assert.True(application.TryGetResource("LaunchpadLiftedShadow", theme, out object? shadow));
+            Assert.IsType<BoxShadows>(shadow);
+        });
 
     [Fact]
     public void TheApplication_FollowsTheThemePreference_AsItChanges()

@@ -199,9 +199,9 @@ public sealed class ShortcutIcons : IShortcutIcons
 
         try
         {
-            png = IconPng.Normalize(bytes);
+            png = IconPng.Normalize(bytes, IconPng.MaxPickedPixels);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not InvalidDataException)
         {
             // The decoder's own exceptions are not a documented set; to the user they all mean the same.
             throw new InvalidDataException("This file is not an image the launchpad can show.", exception);
