@@ -51,10 +51,10 @@ public interface IUnhandledErrorReporter
 /// What is shown is decided on the UI thread, by <see cref="UnhandledErrorPolicy"/>.
 /// </para>
 /// <para>
-/// The dialog is shown on the main window's dialog host, which every question shares: showing it over another
-/// question would replace that question's content, so it waits until the host is free, and before the window until
-/// there is a host. If the dialog itself fails, that is logged and no dialog is tried again in this session: the net
-/// must not loop on itself.
+/// The dialog is shown on the main window's dialog host, which every question shares. While a question is open the
+/// dialog waits here rather than in the dialog service's own queue, so the errors that arrive meanwhile join it
+/// instead of each opening one after it; before the window, it waits until there is a host. If the dialog itself
+/// fails, that is logged and no dialog is tried again in this session: the net must not loop on itself.
 /// </para>
 /// </remarks>
 public sealed class UnhandledErrorReporter : IUnhandledErrorReporter

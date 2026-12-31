@@ -1,6 +1,6 @@
 # FEATURE-2AAA — Update NuGet packages
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branches:** `feature/feature-2aaa-phase01-enigma-avalonia` · `feature/feature-2aaa-phase02-other-packages`
 **Run:** feature/2026-12-31-packages-review-release
@@ -31,7 +31,7 @@ Move every NuGet package of the solution to its latest stable version: Enigma.Av
 
 ## PHASE01 — Enigma.Avalonia.Desktop 1.4.0
 
-**Status:** TODO
+**Status:** DONE
 
 1. Bump the package and the comment naming the version the Avalonia set is built against.
 2. Check each behaviour change against the code that uses it: `UnhandledErrorReporter` (it waits for an open dialog to
