@@ -343,7 +343,8 @@ public sealed class ShortcutViewModel : ObservableObject
             return;
         }
 
+        Shortcut before = Model;
         SetFoundIcon(found);
-        _page.KeepFoundIcon(this);
+        _page.KeepFoundIcon(before, found.Icon);
     }
 }

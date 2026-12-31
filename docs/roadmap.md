@@ -80,7 +80,7 @@
 | FEATURE-2AAA     | Update NuGet packages                    | DONE   | docs/plan/FEATURE-2AAA.md     |
 | - PHASE01        | Enigma.Avalonia.Desktop 1.4.0            | DONE   | (in FEATURE-2AAA.md)          |
 | - PHASE02        | All other packages                       | DONE   | (in FEATURE-2AAA.md)          |
-| CODE-REVIEW-7DF3 | [Critical] Late icon undoes changes      | TODO   | docs/plan/CODE-REVIEW-7DF3.md |
+| CODE-REVIEW-7DF3 | [Critical] Late icon undoes changes      | DONE   | docs/plan/CODE-REVIEW-7DF3.md |
 | CODE-REVIEW-4231 | [High] Save errors the user never sees   | TODO   | docs/plan/CODE-REVIEW-4231.md |
 | CODE-REVIEW-389F | [High] Huge images decoded as icons      | TODO   | docs/plan/CODE-REVIEW-389F.md |
 | CODE-REVIEW-9A7C | [High] Scripts run as Linux documents    | TODO   | docs/plan/CODE-REVIEW-9A7C.md |

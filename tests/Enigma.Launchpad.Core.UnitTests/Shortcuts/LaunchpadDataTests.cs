@@ -196,4 +196,37 @@ public sealed class LaunchpadDataTests
 
     private static LaunchpadData ThreeProfiles(Profile active)
         => new(LaunchpadData.CurrentVersion, active.Id, [Work, Home, Lab]);
+
+    [Fact]
+    public void WithFoundIcon_ChangesThatShortcutAlone_WhereverItIsNow()
+    {
+        Shortcut code = new(Guid.NewGuid(), "Code", "code");
+        Shortcut git = new(Guid.NewGuid(), "Git", "git");
+        ShortcutGroup tools = new(Guid.NewGuid(), "Tools", ShortcutKind.Application, [git, code with { Name = "Renamed" }]);
+        Profile other = Profile.Create("Other").AddWorkspace(new Workspace(Guid.NewGuid(), "Dev", [tools]));
+        LaunchpadData data = LaunchpadData.Empty.AddProfile(other);
+        ShortcutIcon icon = new("found");
+
+        LaunchpadData changed = data.WithFoundIcon(code, icon);
+
+        IReadOnlyList<Shortcut> shortcuts = changed.FindProfile(other.Id)!.Workspaces[0].Groups[0].Shortcuts;
+        Assert.Same(git, shortcuts[0]);
+        Assert.Equal(code with { Name = "Renamed", Icon = icon }, shortcuts[1]);
+        Assert.Same(data.Profiles[0], changed.Profiles[0]);
+        Assert.Equal(data.ActiveProfileId, changed.ActiveProfileId);
+    }
+
+    [Fact]
+    public void WithFoundIcon_LeavesTheDocumentAlone_WhenTheShortcutIsNoLongerTheOneLookedUp()
+    {
+        Shortcut code = new(Guid.NewGuid(), "Code", "code", Icon: new ShortcutIcon("old"));
+        LaunchpadData data = LaunchpadData.Of(Profile.Create("Work").AddWorkspace(
+            new Workspace(Guid.NewGuid(), "Dev", [new ShortcutGroup(Guid.NewGuid(), "Tools", ShortcutKind.Application, [code])])));
+        ShortcutIcon icon = new("found");
+
+        Assert.Same(data, data.WithFoundIcon(code with { Id = Guid.NewGuid() }, icon));
+        Assert.Same(data, data.WithFoundIcon(code with { Target = "other" }, icon));
+        Assert.Same(data, data.WithFoundIcon(code with { Icon = null }, icon));
+        Assert.NotSame(data, data.WithFoundIcon(code, icon));
+    }
 }

@@ -39,9 +39,7 @@ public sealed class WorkspacePageViewModel : ObservableObject
     private readonly IShortcutIcons _icons;
     private readonly IUserNotifications _notifications;
 
-    // Set while the groups are being built from the session, when the workspace is not whole yet.
-    private bool _isReadingGroups;
-    private bool _hasIconsToKeep;
+    private bool _isClosed;
 
     /// <summary>
     /// Initialises a new instance, showing a workspace of the profile in use.
@@ -166,9 +164,24 @@ public sealed class WorkspacePageViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Hands the workspace's current groups to the session, which saves them.
+    /// Takes the page out of use, once the workspace is no longer shown.
     /// </summary>
-    internal void Persist() => _session.UpdateGroups(WorkspaceId, Groups.Select(group => group.ToModel()).ToArray());
+    /// <remarks>
+    /// A lookup or a question still under way can bring an answer to a page that was closed. Its groups are then those
+    /// of the moment it was closed: they must never replace what the workspace holds since.
+    /// </remarks>
+    internal void Close() => _isClosed = true;
+
+    /// <summary>
+    /// Hands the workspace's current groups to the session, which saves them. Does nothing once the page is closed.
+    /// </summary>
+    internal void Persist()
+    {
+        if (!_isClosed)
+        {
+            _session.UpdateGroups(WorkspaceId, Groups.Select(group => group.ToModel()).ToArray());
+        }
+    }
 
     /// <summary>
     /// Asks for a new name for a group and applies it.
@@ -515,32 +528,21 @@ public sealed class WorkspacePageViewModel : ObservableObject
         }
 
         shortcut.SetFoundIcon(found);
-        Persist();
+        KeepFoundIcon(before, found.Icon);
     }
 
     /// <summary>
     /// Saves an icon a tile has just found and taken into its shortcut, so the next session shows it without
     /// looking for it again.
     /// </summary>
-    /// <param name="shortcut">The tile.</param>
+    /// <param name="before">The shortcut as it was when its icon was looked up.</param>
+    /// <param name="icon">The icon found.</param>
     /// <remarks>
-    /// While the groups are being built the workspace is not whole, and saving it then would drop the groups not
-    /// built yet; the save waits for the end of the build. A tile no longer on the page — the workspace was read again
-    /// while its icon was looked up — saves nothing: its icon is found again when it is shown again.
+    /// The icon alone is saved, never the page's groups: the answer can come while the groups are still being built, or
+    /// after the page was closed or read again. A shortcut not saved yet is not in the session: it is saved with its
+    /// icon.
     /// </remarks>
-    internal void KeepFoundIcon(ShortcutViewModel shortcut)
-    {
-        if (_isReadingGroups)
-        {
-            _hasIconsToKeep = true;
-            return;
-        }
-
-        if (FindShortcut(shortcut.Id) == shortcut)
-        {
-            Persist();
-        }
-    }
+    internal void KeepFoundIcon(Shortcut before, ShortcutIcon icon) => _session.KeepFoundIcon(before, icon);
 
     /// <summary>
     /// Copies a shortcut's target to the clipboard.
@@ -761,27 +763,11 @@ public sealed class WorkspacePageViewModel : ObservableObject
 
     private void ReadGroups(IReadOnlyList<ShortcutGroup> groups)
     {
-        _isReadingGroups = true;
+        Groups.Clear();
 
-        try
+        foreach (ShortcutGroup group in groups)
         {
-            Groups.Clear();
-
-            foreach (ShortcutGroup group in groups)
-            {
-                Groups.Add(new GroupViewModel(this, group));
-            }
-        }
-        finally
-        {
-            _isReadingGroups = false;
-        }
-
-        // Icons answered at once — already looked up this session — were taken into their shortcuts during the build.
-        if (_hasIconsToKeep)
-        {
-            _hasIconsToKeep = false;
-            Persist();
+            Groups.Add(new GroupViewModel(this, group));
         }
     }
 

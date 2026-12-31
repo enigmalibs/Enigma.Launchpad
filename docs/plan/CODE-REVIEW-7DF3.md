@@ -1,6 +1,6 @@
 # CODE-REVIEW-7DF3 — [Critical] Late icon undoes changes
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-7df3-late-icon`
 **Run:** feature/2026-12-31-packages-review-release

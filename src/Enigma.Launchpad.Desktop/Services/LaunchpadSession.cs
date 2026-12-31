@@ -16,7 +16,8 @@ namespace Enigma.Launchpad.Desktop.Services;
 /// The workspace accessors act on the profile in use. The profile and workspace operations change the document like
 /// any other edit, and announce themselves through <see cref="ProfilesChanged"/>, <see cref="ActiveProfileChanged"/>
 /// and <see cref="WorkspacesChanged"/>, raised on the thread that made the change once it is in place. An open
-/// workspace saving its own groups (<see cref="UpdateGroups"/>) announces nothing: it is the one that changed them.
+/// workspace saving its own groups (<see cref="UpdateGroups"/>) or an icon announces nothing: it is the one that
+/// changed them.
 /// </remarks>
 public interface ILaunchpadSession
 {
@@ -65,6 +66,14 @@ public interface ILaunchpadSession
     /// <param name="groups">Its groups now, in display order.</param>
     /// <exception cref="ArgumentException">The profile in use has no such workspace.</exception>
     void UpdateGroups(Guid workspaceId, IReadOnlyList<ShortcutGroup> groups);
+
+    /// <summary>
+    /// Gives a shortcut the icon found for it and saves the document in the background. Only that shortcut changes,
+    /// wherever it is now, so an answer that comes late never undoes anything; nothing is raised.
+    /// </summary>
+    /// <param name="before">The shortcut as it was when its icon was looked up.</param>
+    /// <param name="icon">The icon found; left aside when the shortcut is gone, or its target or icon has changed since.</param>
+    void KeepFoundIcon(Shortcut before, ShortcutIcon icon);
 
     /// <summary>
     /// Moves a group, with its shortcuts, from one workspace of the profile in use to the end of another.
@@ -309,6 +318,23 @@ public sealed class LaunchpadSession : ILaunchpadSession
 
             _current = _current.WithProfile(profile.ReplaceWorkspace(workspace with { Groups = groups }));
             QueueSave();
+        }
+    }
+
+    /// <inheritdoc />
+    public void KeepFoundIcon(Shortcut before, ShortcutIcon icon)
+    {
+        lock (_sync)
+        {
+            EnsureLoaded();
+
+            LaunchpadData changed = _current.WithFoundIcon(before, icon);
+
+            if (!ReferenceEquals(changed, _current))
+            {
+                _current = changed;
+                QueueSave();
+            }
         }
     }
 

@@ -146,8 +146,11 @@ public sealed class WorkspacesPageViewModel : ObservableObject, INavigationViewM
         get;
         private set
         {
+            WorkspacePageViewModel? previous = field;
+
             if (SetProperty(ref field, value))
             {
+                previous?.Close();
                 OnPropertyChanged(nameof(IsWorkspaceOpen));
             }
         }
