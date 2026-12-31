@@ -61,7 +61,10 @@ public sealed class UnhandledErrorViewModel : ObservableObject
     /// <summary>Gets the command that puts the details on the clipboard.</summary>
     public AsyncRelayCommand CopyDetailsCommand { get; }
 
-    private Task OnCopyDetailsAsync() => _clipboard.SetTextAsync(Details);
+    /// <summary>Gets a value indicating whether the last copy failed: another program held the clipboard.</summary>
+    public bool HasCopyFailed { get; private set => SetProperty(ref field, value); }
+
+    private async Task OnCopyDetailsAsync() => HasCopyFailed = !await _clipboard.TrySetTextAsync(Details);
 
     private void OnBatchChanged(object? sender, EventArgs e)
     {

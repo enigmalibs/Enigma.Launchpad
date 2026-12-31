@@ -58,6 +58,13 @@
                 Content="Copy details"
                 ToolTip.Tip="Copy the details, to paste them into a bug report"
                 AutomationProperties.Name="Copy details" />
+        <TextBlock x:Name="CopyFailedText"
+                   Text="Nothing was copied: the clipboard is in use by another program. Try again in a moment."
+                   IsVisible="{Binding HasCopyFailed}"
+                   TextWrapping="Wrap"
+                   MaxWidth="560"
+                   HorizontalAlignment="Left"
+                   Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
       </StackPanel>
     </Expander>
   </StackPanel>

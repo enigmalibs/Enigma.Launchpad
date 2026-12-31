@@ -1,6 +1,6 @@
 # CODE-REVIEW-CB75 — [Medium] Busy clipboard shown as crash
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-cb75-busy-clipboard`
 **Run:** feature/2026-12-31-packages-review-release
@@ -36,7 +36,7 @@ solves.
 
 ## Out of scope
 
-- Retrying on the user's behalf: Avalonia already does on Windows.
+- Retrying on the user's behalf: a second click does it.
 
 ## Decisions taken autonomously
 

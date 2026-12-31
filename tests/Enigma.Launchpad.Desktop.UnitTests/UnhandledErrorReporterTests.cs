@@ -150,6 +150,17 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
             string copied = Assert.Single(_clipboard.Texts);
             Assert.Equal(model.Details, copied);
             Assert.StartsWith("System.InvalidOperationException: copy me", copied, StringComparison.Ordinal);
+            Assert.False(model.HasCopyFailed);
+
+            // A busy clipboard is said in the dialog itself, not counted as one more error.
+            _clipboard.IsBusy = true;
+            await model.CopyDetailsCommand.ExecuteAsync(null);
+            Assert.True(model.HasCopyFailed);
+            Assert.False(model.HasMore);
+
+            _clipboard.IsBusy = false;
+            await model.CopyDetailsCommand.ExecuteAsync(null);
+            Assert.False(model.HasCopyFailed);
 
             await host.HideAsync().WaitAsync(TimeSpan.FromSeconds(10));
         });
@@ -167,10 +178,16 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
     {
         public List<string> Texts { get; } = [];
 
-        public Task SetTextAsync(string text)
+        public bool IsBusy { get; set; }
+
+        public Task<bool> TrySetTextAsync(string text)
         {
-            Texts.Add(text);
-            return Task.CompletedTask;
+            if (!IsBusy)
+            {
+                Texts.Add(text);
+            }
+
+            return Task.FromResult(!IsBusy);
         }
     }
 }

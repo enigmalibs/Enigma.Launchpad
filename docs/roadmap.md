@@ -93,7 +93,7 @@
 | CODE-REVIEW-8736 | [Medium] Import hides program arguments  | DONE   | docs/plan/CODE-REVIEW-8736.md |
 | CODE-REVIEW-8DD5 | [Medium] Alt+Left acts behind a dialog   | DONE   | docs/plan/CODE-REVIEW-8DD5.md |
 | CODE-REVIEW-805E | [Medium] Form checks disk on every key   | DONE   | docs/plan/CODE-REVIEW-805E.md |
-| CODE-REVIEW-CB75 | [Medium] Busy clipboard shown as crash   | TODO   | docs/plan/CODE-REVIEW-CB75.md |
+| CODE-REVIEW-CB75 | [Medium] Busy clipboard shown as crash   | DONE   | docs/plan/CODE-REVIEW-CB75.md |
 | CODE-REVIEW-E247 | [Medium] UI tests wait fixed delays      | TODO   | docs/plan/CODE-REVIEW-E247.md |
 | CODE-REVIEW-A4B8 | [Medium] Oversized page ViewModels       | TODO   | docs/plan/CODE-REVIEW-A4B8.md |
 | CODE-REVIEW-8C20 | [Low] Addresses holding another address  | TODO   | docs/plan/CODE-REVIEW-8C20.md |
