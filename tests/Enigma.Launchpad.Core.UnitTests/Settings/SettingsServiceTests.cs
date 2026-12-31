@@ -43,6 +43,30 @@ public sealed class SettingsServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task WithAFileInTheWayOfTheDataFolder_LoadsTheDefaults_AndAFailedSaveDoesNotThrow()
+    {
+        SettingsService settings = new(new AppPaths(_temp.CreateFile("blocked", "a file")), new FixedTimeProvider(Now), NullLogger<SettingsService>.Instance);
+
+        await settings.LoadAsync(TestContext.Current.CancellationToken);
+        settings.Update(current => current with { MinimizeAfterLaunch = true });
+        await settings.FlushAsync();
+
+        Assert.True(settings.Current.MinimizeAfterLaunch);
+    }
+
+    [Fact]
+    public async Task WithoutADataFolder_TheFirstChangeCreatesIt()
+    {
+        SettingsService settings = new(new AppPaths(_temp.Combine("not-yet")), new FixedTimeProvider(Now), NullLogger<SettingsService>.Instance);
+
+        await settings.LoadAsync(TestContext.Current.CancellationToken);
+        settings.Update(current => current with { MinimizeAfterLaunch = true });
+        await settings.FlushAsync();
+
+        Assert.True(File.Exists(settings.FilePath));
+    }
+
+    [Fact]
     public async Task Update_IsSaved_AndReadBackByTheNextStart()
     {
         _settings.Update(current => current with { Theme = ThemePreference.Light, MinimizeAfterLaunch = true });

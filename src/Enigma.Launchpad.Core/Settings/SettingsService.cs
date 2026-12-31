@@ -170,16 +170,15 @@ public sealed class SettingsService : ISettingsService
     {
         string path = FilePath;
 
-        if (!File.Exists(path))
-        {
-            return AppSettings.Defaults;
-        }
-
         string json;
 
         try
         {
             json = await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return AppSettings.Defaults;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -231,6 +230,7 @@ public sealed class SettingsService : ISettingsService
         try
         {
             string json = JsonSerializer.Serialize(snapshot, SerializerOptions);
+            Directory.CreateDirectory(_paths.DataDirectory);
             await AtomicFile.WriteAllTextAsync(FilePath, json).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

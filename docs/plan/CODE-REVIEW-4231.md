@@ -1,6 +1,6 @@
 # CODE-REVIEW-4231 — [High] Save errors the user never sees
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-4231-save-errors`
 **Run:** feature/2026-12-31-packages-review-release

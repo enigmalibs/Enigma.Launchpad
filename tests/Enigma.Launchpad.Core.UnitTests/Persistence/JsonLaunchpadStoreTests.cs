@@ -51,6 +51,41 @@ public sealed class JsonLaunchpadStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task LoadAsync_WithoutADataFolder_ReturnsAnEmptyDocument_AndTheFirstSaveCreatesIt()
+    {
+        string missing = _temp.Combine("not-yet");
+        JsonLaunchpadStore store = new(new AppPaths(missing), new FixedTimeProvider(Now), NullLogger<JsonLaunchpadStore>.Instance);
+
+        LaunchpadLoadResult result = await store.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Same(LaunchpadData.Empty, result.Data);
+        Assert.False(Directory.Exists(missing));
+
+        await store.SaveAsync(SampleData(), TestContext.Current.CancellationToken);
+
+        Assert.True(File.Exists(store.FilePath));
+    }
+
+    [Fact]
+    public async Task LoadAsync_FromAFolderOutOfReach_Throws_RatherThanFindNothing()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "Needs a folder this user cannot enter.");
+
+        await _store.SaveAsync(SampleData(), TestContext.Current.CancellationToken);
+        UnixFileMode mode = OperatingSystem.IsWindows() ? default : File.GetUnixFileMode(_temp.Path);
+
+        try
+        {
+            SetMode(_temp.Path, UnixFileMode.None);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _store.LoadAsync(TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            SetMode(_temp.Path, mode);
+        }
+    }
+
+    [Fact]
     public async Task SaveThenLoad_RoundTripsEveryProfileWorkspaceAndGroupInOrder()
     {
         LaunchpadData data = SampleData();
@@ -450,6 +485,14 @@ public sealed class JsonLaunchpadStoreTests : IDisposable
                     Assert.Equal(leftGroup.Shortcuts, rightGroup.Shortcuts);
                 }
             }
+        }
+    }
+
+    private static void SetMode(string path, UnixFileMode mode)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, mode);
         }
     }
 }

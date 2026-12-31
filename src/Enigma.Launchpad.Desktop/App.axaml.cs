@@ -175,13 +175,40 @@ public partial class App : Application
         // below.
         host.Services.GetRequiredService<IUnhandledErrorReporter>().ShutdownStarted();
         UnhandledExceptionHooks.Detach();
+        ShutDown(host);
+    }
 
-        // The process is tearing down and no message pump remains, so blocking here is correct. The session and
-        // the settings save on the thread pool, never on the UI thread, so waiting for their last saves cannot
-        // deadlock.
-        host.Services.GetRequiredService<ILaunchpadSession>().FlushAsync().GetAwaiter().GetResult();
-        host.Services.GetRequiredService<ISettingsService>().FlushAsync().GetAwaiter().GetResult();
-        host.StopAsync().GetAwaiter().GetResult();
+    /// <summary>
+    /// Waits for the last saves, then stops and disposes the host. Each step runs whatever became of the one before:
+    /// shortcuts that cannot be saved must not cost the settings theirs.
+    /// </summary>
+    /// <param name="host">The application's host.</param>
+    /// <remarks>
+    /// The process is tearing down and no message pump remains, so blocking here is correct. The session and the
+    /// settings save on the thread pool, never on the UI thread, so waiting for their last saves cannot deadlock.
+    /// </remarks>
+    internal static void ShutDown(IHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+
+        ILogger logger = host.Services.GetRequiredService<ILogger<App>>();
+
+        Try("saving the shortcuts", () => host.Services.GetRequiredService<ILaunchpadSession>().FlushAsync().GetAwaiter().GetResult());
+        Try("saving the settings", () => host.Services.GetRequiredService<ISettingsService>().FlushAsync().GetAwaiter().GetResult());
+        Try("stopping the host", () => host.StopAsync().GetAwaiter().GetResult());
         host.Dispose();
+
+        void Try(string step, Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                // Nothing is left to show it on; the steps after this one still matter.
+                logger.LogError(exception, "Closing the application: {Step} failed", step);
+            }
+        }
     }
 }

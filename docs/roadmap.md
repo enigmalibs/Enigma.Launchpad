@@ -81,7 +81,7 @@
 | - PHASE01        | Enigma.Avalonia.Desktop 1.4.0            | DONE   | (in FEATURE-2AAA.md)          |
 | - PHASE02        | All other packages                       | DONE   | (in FEATURE-2AAA.md)          |
 | CODE-REVIEW-7DF3 | [Critical] Late icon undoes changes      | DONE   | docs/plan/CODE-REVIEW-7DF3.md |
-| CODE-REVIEW-4231 | [High] Save errors the user never sees   | TODO   | docs/plan/CODE-REVIEW-4231.md |
+| CODE-REVIEW-4231 | [High] Save errors the user never sees   | DONE   | docs/plan/CODE-REVIEW-4231.md |
 | CODE-REVIEW-389F | [High] Huge images decoded as icons      | TODO   | docs/plan/CODE-REVIEW-389F.md |
 | CODE-REVIEW-9A7C | [High] Scripts run as Linux documents    | TODO   | docs/plan/CODE-REVIEW-9A7C.md |
 | CODE-REVIEW-AB49 | [Medium] Failed save is never retried    | TODO   | docs/plan/CODE-REVIEW-AB49.md |
