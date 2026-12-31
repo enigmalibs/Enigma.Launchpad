@@ -1,6 +1,6 @@
 # CODE-REVIEW-E7F9 — [Low] Texts that forget documents
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-e7f9-document-texts`
 **Run:** feature/2026-12-31-packages-review-release

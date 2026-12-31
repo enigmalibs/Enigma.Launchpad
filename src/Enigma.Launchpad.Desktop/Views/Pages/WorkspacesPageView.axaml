@@ -151,7 +151,7 @@
                    Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
         </Border>
         <TextBlock Text="No workspaces yet" Classes="emptyTitle" HorizontalAlignment="Center" />
-        <TextBlock Text="A workspace gathers the applications, folders and links you use together, in groups. Create one to start."
+        <TextBlock Text="A workspace gathers the applications, folders, links and documents you use together, in groups. Create one to start."
                    Classes="emptyState"
                    TextAlignment="Center"
                    TextWrapping="Wrap" />
