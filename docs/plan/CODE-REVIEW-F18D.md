@@ -1,6 +1,6 @@
 # CODE-REVIEW-F18D — [Medium] Saves not flushed to disk
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-f18d-flush-to-disk`
 **Run:** feature/2026-12-31-packages-review-release

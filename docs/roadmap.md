@@ -85,7 +85,7 @@
 | CODE-REVIEW-389F | [High] Huge images decoded as icons      | DONE   | docs/plan/CODE-REVIEW-389F.md |
 | CODE-REVIEW-9A7C | [High] Scripts run as Linux documents    | DONE   | docs/plan/CODE-REVIEW-9A7C.md |
 | CODE-REVIEW-AB49 | [Medium] Failed save is never retried    | DONE   | docs/plan/CODE-REVIEW-AB49.md |
-| CODE-REVIEW-F18D | [Medium] Saves not flushed to disk       | TODO   | docs/plan/CODE-REVIEW-F18D.md |
+| CODE-REVIEW-F18D | [Medium] Saves not flushed to disk       | DONE   | docs/plan/CODE-REVIEW-F18D.md |
 | CODE-REVIEW-A0A1 | [Medium] Saves replace a symlinked file  | TODO   | docs/plan/CODE-REVIEW-A0A1.md |
 | CODE-REVIEW-96ED | [Medium] Icon downloads never time out   | TODO   | docs/plan/CODE-REVIEW-96ED.md |
 | CODE-REVIEW-C96A | [Medium] Website icons reach local hosts | TODO   | docs/plan/CODE-REVIEW-C96A.md |
