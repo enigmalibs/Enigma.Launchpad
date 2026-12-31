@@ -101,7 +101,7 @@
 | CODE-REVIEW-98AD | [Low] First Enter after a drag ignored   | DONE   | docs/plan/CODE-REVIEW-98AD.md |
 | CODE-REVIEW-EBF1 | [Low] Error net grows without limit      | DONE   | docs/plan/CODE-REVIEW-EBF1.md |
 | CODE-REVIEW-392D | [Low] Iconless sites asked every start   | DONE   | docs/plan/CODE-REVIEW-392D.md |
-| CODE-REVIEW-153F | [Low] Long names push card menus out     | TODO   | docs/plan/CODE-REVIEW-153F.md |
+| CODE-REVIEW-153F | [Low] Long names push card menus out     | DONE   | docs/plan/CODE-REVIEW-153F.md |
 | CODE-REVIEW-E7F9 | [Low] Texts that forget documents        | TODO   | docs/plan/CODE-REVIEW-E7F9.md |
 | CODE-REVIEW-653F | [Low] Hard-coded colours                 | TODO   | docs/plan/CODE-REVIEW-653F.md |
 | CODE-REVIEW-37E4 | [Low] Main window registered transient   | TODO   | docs/plan/CODE-REVIEW-37E4.md |
