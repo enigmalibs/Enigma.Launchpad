@@ -23,7 +23,9 @@
           <TreeDataTemplate x:DataType="vm:SelectionNodeViewModel" ItemsSource="{Binding Children}">
             <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
                       IsThreeState="False"
-                      AutomationProperties.Name="{Binding Title}">
+                      ToolTip.Tip="{Binding ToolTip}"
+                      AutomationProperties.Name="{Binding Title}"
+                      AutomationProperties.HelpText="{Binding ToolTip}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <ei:Icon Kind="{Binding Icon}" Classes="row" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" MaxWidth="240" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />

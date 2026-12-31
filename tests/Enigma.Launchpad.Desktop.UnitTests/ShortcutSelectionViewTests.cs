@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Enigma.Launchpad.Core.Shortcuts;
 using Enigma.Launchpad.Desktop.Services;
 using Enigma.Launchpad.Desktop.UnitTests.Infrastructure;
+using Enigma.Launchpad.Desktop.ViewModels;
 using Enigma.Launchpad.Desktop.ViewModels.Dialogs;
 using Enigma.Launchpad.Desktop.Views.Dialogs;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,6 +53,8 @@ public sealed class ShortcutSelectionViewTests
             CheckBox[] boxes = VisibleBoxes(tree);
             Assert.Equal(["Dev", "Dev tools", "Code", "Shell", "Reading", "Docs", "Avalonia"], boxes.Select(Title));
             Assert.All(boxes, box => Assert.True(box.IsChecked));
+            Assert.Null(ToolTip.GetTip(boxes[1]));
+            Assert.Equal(ShortcutTexts.ToolTip(content.Workspaces[0].Groups[0].Shortcuts[0]), ToolTip.GetTip(boxes[2]));
 
             // As a click would: the box tells the line, which passes it on.
             boxes[4].IsChecked = false;

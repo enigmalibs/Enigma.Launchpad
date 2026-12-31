@@ -147,15 +147,7 @@ public sealed class ShortcutViewModel : ObservableObject
     /// Gets the tile's tooltip: the full target, the arguments when there are any, and the whole description on a
     /// line of its own, since the tile may cut it short.
     /// </summary>
-    public string ToolTip
-    {
-        get
-        {
-            string target = string.IsNullOrWhiteSpace(Model.Arguments) ? Target : $"{Target} {Model.Arguments}";
-
-            return HasDescription ? $"{target}{Environment.NewLine}{Description}" : target;
-        }
-    }
+    public string ToolTip => ShortcutTexts.ToolTip(Model);
 
     /// <summary>
     /// Gets a value indicating whether the tile can look its icon up again: an application's, a link's or a
