@@ -8,41 +8,41 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
 
-  <!-- Microsoft.Extensions: they track the .NET runtime band (10.0.x), not Avalonia, and move
-       together. Core takes the DI and logging abstractions only, never a container or a sink;
+  <!-- Microsoft.Extensions: one version for all, moved together. 11.0.x supports .NET 10, so they run
+       ahead of the runtime the solution targets. Core takes the DI and logging abstractions only, never a container or a sink;
        the desktop app's host supplies both. -->
   <ItemGroup>
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
   </ItemGroup>
 
   <!-- Desktop (Avalonia) — a version-coupled ecosystem: Avalonia, its Desktop/Fluent/Inter
        companions and the Enigma control and icon libraries are bumped TOGETHER, never one
-       package at a time. 12.1.4 is the exact set Enigma.Avalonia.Desktop 1.4.0 is built
-       against (its nuspec pins Avalonia 12.1.4 and CommunityToolkit.Mvvm 8.4.2). -->
+       package at a time. Enigma.Avalonia.Desktop 1.4.0 is built against 12.1.4, its minimum,
+       and tested by its authors on 12.2.2. -->
   <ItemGroup>
-    <PackageVersion Include="Avalonia" Version="12.1.4" />
-    <PackageVersion Include="Avalonia.Desktop" Version="12.1.4" />
-    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.4" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.1.4" />
+    <PackageVersion Include="Avalonia" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.4.0" />
-    <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.0.0" />
+    <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.1.1" />
   </ItemGroup>
 
   <!-- Tests (MTP-native: xunit.v3 only; Microsoft.Testing.Extensions.CodeCoverage for coverage).
        No Microsoft.NET.Test.Sdk, no coverlet.collector. -->
   <ItemGroup>
-    <PackageVersion Include="xunit.v3" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <!-- Concrete ServiceCollection for Core's DI-registration tests (Core only takes abstractions). -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <!-- Avalonia.Headless runs the real window off-screen in tests; Avalonia.Skia renders it.
          Part of the coupled Avalonia set above. -->
-    <PackageVersion Include="Avalonia.Headless" Version="12.1.4" />
-    <PackageVersion Include="Avalonia.Skia" Version="12.1.4" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Skia" Version="12.2.2" />
   </ItemGroup>
 
 </Project>

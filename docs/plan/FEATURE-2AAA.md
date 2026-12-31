@@ -1,6 +1,6 @@
 # FEATURE-2AAA — Update NuGet packages
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branches:** `feature/feature-2aaa-phase01-enigma-avalonia` · `feature/feature-2aaa-phase02-other-packages`
 **Run:** feature/2026-12-31-packages-review-release
@@ -44,7 +44,7 @@ looks like one, and the dialog after it does not.
 
 ## PHASE02 — All other packages
 
-**Status:** TODO
+**Status:** DONE
 
 1. Bump the Avalonia set together, then Enigma.Icons.Avalonia, Microsoft.Extensions and xunit.v3.
 2. Read the release notes of what moved by a minor or major version for changes that matter here.
