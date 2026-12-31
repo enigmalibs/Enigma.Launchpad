@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.Icons.Phosphor;
+using Enigma.Launchpad.Core.Launching;
 using Enigma.Launchpad.Core.Shortcuts;
 using Enigma.Launchpad.Core.Validation;
 using Enigma.Launchpad.Desktop.UnitTests.Infrastructure;
@@ -431,12 +435,128 @@ public sealed class ShortcutEditorViewModelTests : IDisposable
         Assert.Equal(string.Empty, form.Name);
     }
 
-    private ShortcutEditorViewModel Form(ShortcutKind kind, Shortcut? existing = null) => new(kind, existing, _validator, _picker, _icons);
+    [Fact]
+    public void TypingTheNameOrTheDescription_DoesNotCheckTheTarget()
+    {
+        List<TaskCompletionSource> checks = [];
+        ShortcutEditorViewModel form = Form(ShortcutKind.Directory, checks);
+
+        form.Name = "Temp";
+        form.Description = "Things";
+
+        // Only the one the form starts with.
+        Assert.Single(checks);
+    }
+
+    [Fact]
+    public async Task TheForm_IsNotValid_BeforeTheTargetsAnswer()
+    {
+        List<TaskCompletionSource> checks = [];
+        ShortcutEditorViewModel form = Form(ShortcutKind.Directory, checks);
+        await AnswerAsync(checks[0], form);
+        form.Name = "Temp";
+
+        form.Target = _temp.Path;
+
+        Assert.True(form.IsCheckingTarget);
+        Assert.False(form.IsValid);
+        Assert.Throws<InvalidOperationException>(form.ToShortcut);
+
+        await AnswerAsync(checks[1], form);
+
+        Assert.True(form.IsValid);
+        Assert.Equal(_temp.Path, form.ToShortcut().Target);
+    }
+
+    [Fact]
+    public async Task ASlowAnswer_ForATargetTypedOver_IsIgnored()
+    {
+        List<TaskCompletionSource> checks = [];
+        ShortcutEditorViewModel form = Form(ShortcutKind.Directory, checks);
+        form.Name = "Temp";
+        form.Target = _temp.Combine("missing");
+        form.Target = _temp.Path;
+
+        await AnswerAsync(checks[2], form);
+        Assert.True(form.IsValid);
+
+        checks[1].SetResult();
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+
+        Assert.True(form.IsValid);
+        Assert.Null(form.TargetError);
+        Assert.Equal(_temp.Path, form.ToShortcut().Target);
+    }
+
+    [Fact]
+    public void ATargetThatVanishesAfterItsCheck_IsStillSaved()
+    {
+        string folder = _temp.Combine("usb");
+        Directory.CreateDirectory(folder);
+        ShortcutEditorViewModel form = Form(ShortcutKind.Directory);
+        form.Name = "Stick";
+        form.Target = folder;
+
+        Directory.Delete(folder);
+
+        Assert.Equal(folder, form.ToShortcut().Target);
+    }
+
+    [Fact]
+    public async Task TheDisk_IsAskedAwayFromTheCallersThread()
+    {
+        ThreadRecordingResolver commands = new();
+        int caller = Environment.CurrentManagedThreadId;
+        ShortcutEditorViewModel form = new(ShortcutKind.Application, null, new ShortcutValidator(commands), _picker, _icons) { Target = "tool" };
+
+        await WindowHarness.WaitUntilAsync(() => !form.IsCheckingTarget);
+
+        Assert.Null(form.TargetError);
+        (int thread, bool isPooled) = Assert.Single(commands.Threads);
+        Assert.NotEqual(caller, thread);
+        Assert.False(isPooled);
+    }
+
+    // The target's checks answer at once, unless a test holds them back.
+    private ShortcutEditorViewModel Form(ShortcutKind kind, Shortcut? existing = null)
+        => new(kind, existing, _validator, _picker, _icons, check => Task.FromResult(check()));
+
+    private ShortcutEditorViewModel Form(ShortcutKind kind, List<TaskCompletionSource> checks)
+        => new(
+            kind,
+            null,
+            _validator,
+            _picker,
+            _icons,
+            async check =>
+            {
+                TaskCompletionSource answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                checks.Add(answer);
+                await answer.Task;
+                return check();
+            });
+
+    private static async Task AnswerAsync(TaskCompletionSource check, ShortcutEditorViewModel form)
+    {
+        check.SetResult();
+        await WindowHarness.WaitUntilAsync(() => !form.IsCheckingTarget);
+    }
 
     private string Program(string name)
     {
         string program = _temp.Combine(name);
         File.WriteAllText(program, string.Empty);
         return program;
+    }
+
+    private sealed class ThreadRecordingResolver : ICommandResolver
+    {
+        public ConcurrentQueue<(int Id, bool IsPooled)> Threads { get; } = new();
+
+        public string? Resolve(string command)
+        {
+            Threads.Enqueue((Environment.CurrentManagedThreadId, Thread.CurrentThread.IsThreadPoolThread));
+            return "/usr/bin/" + command;
+        }
     }
 }

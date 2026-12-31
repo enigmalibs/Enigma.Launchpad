@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -19,6 +20,10 @@ namespace Enigma.Launchpad.Desktop.ViewModels.Dialogs;
 /// picked with Browse…, a link has neither. An error appears under a field only once that field has been edited,
 /// so a new, empty form does not open with complaints; the confirm button still waits for a valid form.
 /// <para>
+/// The target is looked for on the disk away from the UI thread, since a network drive may take its time to answer.
+/// The last target typed is the one that counts, and the form is not valid before its answer is there.
+/// </para>
+/// <para>
 /// Every kind can have an image of the user's own as its icon. An application's, a link's or a document's icon can
 /// also be found from its target; such an icon belongs to that target, so it is set aside while the target is
 /// changed, and the tile finds the new target's icon once the form is saved.
@@ -29,6 +34,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
     private readonly IShortcutValidator _validator;
     private readonly IPathPicker _picker;
     private readonly IShortcutIcons _icons;
+    private readonly Func<Func<TargetValidation>, Task<TargetValidation>> _runCheck;
     private readonly Guid _id;
     private readonly string? _originalTarget;
 
@@ -36,6 +42,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
     private ShortcutIcon? _shownIcon;
     private bool _isIconShown;
     private string? _normalizedTarget;
+    private int _lastCheck;
 
     /// <summary>
     /// Initialises a new instance.
@@ -46,18 +53,41 @@ public sealed class ShortcutEditorViewModel : ObservableObject
     /// <param name="picker">Lets the user pick the target and the icon.</param>
     /// <param name="icons">Shows icons, and reads the image files picked as icons.</param>
     public ShortcutEditorViewModel(ShortcutKind kind, Shortcut? existing, IShortcutValidator validator, IPathPicker picker, IShortcutIcons icons)
+        : this(kind, existing, validator, picker, icons, RunInBackground)
+    {
+    }
+
+    /// <summary>
+    /// Initialises a new instance, saying how the target's checks are run.
+    /// </summary>
+    /// <param name="kind">The kind of shortcut the form edits.</param>
+    /// <param name="existing">The shortcut being edited; <see langword="null"/> for a new one.</param>
+    /// <param name="validator">The rules the name and the target must meet.</param>
+    /// <param name="picker">Lets the user pick the target and the icon.</param>
+    /// <param name="icons">Shows icons, and reads the image files picked as icons.</param>
+    /// <param name="runCheck">Runs a check of the target, which may wait for the disk.</param>
+    internal ShortcutEditorViewModel(
+        ShortcutKind kind,
+        Shortcut? existing,
+        IShortcutValidator validator,
+        IPathPicker picker,
+        IShortcutIcons icons,
+        Func<Func<TargetValidation>, Task<TargetValidation>> runCheck)
     {
         ArgumentNullException.ThrowIfNull(validator);
         ArgumentNullException.ThrowIfNull(picker);
         ArgumentNullException.ThrowIfNull(icons);
+        ArgumentNullException.ThrowIfNull(runCheck);
 
         Kind = kind;
+        _runCheck = runCheck;
         _validator = validator;
         _picker = picker;
         _icons = icons;
         _id = existing?.Id ?? Guid.NewGuid();
         _icon = existing?.Icon;
         _originalTarget = existing?.Target;
+        _normalizedTarget = _originalTarget;
         IsNew = existing is null;
 
         // Before the fields: setting the target refreshes the icon, which re-evaluates its commands.
@@ -74,7 +104,15 @@ public sealed class ShortcutEditorViewModel : ObservableObject
         HasEditedName = false;
         HasEditedTarget = false;
         HasEditedDescription = false;
-        Revalidate();
+        NameError = _validator.ValidateShortcutName(Name);
+        DescriptionError = _validator.ValidateDescription(Description);
+        RefreshIcon();
+
+        if (_lastCheck == 0)
+        {
+            // Setting an empty target changed nothing, so nothing has checked it.
+            _ = CheckTargetAsync();
+        }
     }
 
     /// <summary>
@@ -137,7 +175,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
             if (SetProperty(ref field, value))
             {
                 HasEditedName = true;
-                Revalidate();
+                NameError = _validator.ValidateShortcutName(value);
             }
         }
     } = string.Empty;
@@ -153,7 +191,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
             if (SetProperty(ref field, value))
             {
                 HasEditedTarget = true;
-                Revalidate();
+                _ = CheckTargetAsync();
             }
         }
     } = string.Empty;
@@ -174,7 +212,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
             if (SetProperty(ref field, value))
             {
                 HasEditedDescription = true;
-                Revalidate();
+                DescriptionError = _validator.ValidateDescription(value);
             }
         }
     } = string.Empty;
@@ -196,7 +234,8 @@ public sealed class ShortcutEditorViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Gets why the target is refused, or <see langword="null"/>.
+    /// Gets why the target is refused, or <see langword="null"/>. While a newer target is being checked, it is still
+    /// the answer to the one before.
     /// </summary>
     public string? TargetError
     {
@@ -245,7 +284,22 @@ public sealed class ShortcutEditorViewModel : ObservableObject
     /// <summary>
     /// Gets a value indicating whether the form can be confirmed.
     /// </summary>
-    public bool IsValid => (NameError is null) && (TargetError is null) && (DescriptionError is null);
+    public bool IsValid => (NameError is null) && !IsCheckingTarget && (TargetError is null) && (DescriptionError is null);
+
+    /// <summary>
+    /// Gets a value indicating whether the target typed last is still being checked.
+    /// </summary>
+    public bool IsCheckingTarget
+    {
+        get;
+        private set
+        {
+            if (SetProperty(ref field, value))
+            {
+                OnPropertyChanged(nameof(IsValid));
+            }
+        }
+    }
 
     /// <summary>
     /// Gets the icon the shortcut will be saved with: the one it had or the image chosen here — except an icon
@@ -375,9 +429,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
     /// <exception cref="InvalidOperationException">The form is not valid.</exception>
     public Shortcut ToShortcut()
     {
-        TargetValidation target = _validator.ValidateTarget(Kind, Target);
-
-        if (!IsValid || (target.NormalizedTarget is not { } normalized))
+        if (!IsValid || (_normalizedTarget is not { } normalized))
         {
             throw new InvalidOperationException("The form is not valid.");
         }
@@ -388,14 +440,31 @@ public sealed class ShortcutEditorViewModel : ObservableObject
         return new Shortcut(_id, Name.Trim(), normalized, arguments, description, Icon);
     }
 
-    private void Revalidate()
-    {
-        TargetValidation target = _validator.ValidateTarget(Kind, Target);
+    // A thread of its own, not one of the pool's: typing the path of a drive that does not answer starts a check per
+    // key, and that many blocked pool threads would hold up the saves.
+    private static Task<TargetValidation> RunInBackground(Func<TargetValidation> check)
+        => Task.Factory.StartNew(check, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
-        NameError = _validator.ValidateShortcutName(Name);
+    private async Task CheckTargetAsync()
+    {
+        int check = ++_lastCheck;
+        string typed = Target;
+        IsCheckingTarget = true;
+
+        // An address is only read, never looked for: its answer is there at once.
+        TargetValidation target = Kind == ShortcutKind.Url
+            ? _validator.ValidateTarget(Kind, typed)
+            : await _runCheck(() => _validator.ValidateTarget(Kind, typed));
+
+        if (check != _lastCheck)
+        {
+            // The target was changed meanwhile; its own check says what it is worth.
+            return;
+        }
+
         TargetError = target.Error;
-        DescriptionError = _validator.ValidateDescription(Description);
         _normalizedTarget = target.NormalizedTarget;
+        IsCheckingTarget = false;
         RefreshIcon();
     }
 
