@@ -1,6 +1,6 @@
 # FEATURE-7366 — Release 1.7.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-7366-release-1-7-0`
 **Run:** feature/2026-12-31-packages-review-release

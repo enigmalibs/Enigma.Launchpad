@@ -107,4 +107,4 @@
 | CODE-REVIEW-37E4 | [Low] Main window registered transient   | DONE   | docs/plan/CODE-REVIEW-37E4.md |
 | CODE-REVIEW-5D22 | [Low] install.sh mangles special paths   | DONE   | docs/plan/CODE-REVIEW-5D22.md |
 | CODE-REVIEW-EE04 | [Medium] SIGTERM does not end the app    | DONE   | docs/plan/CODE-REVIEW-EE04.md |
-| FEATURE-7366     | Release 1.7.0                            | TODO   | docs/plan/FEATURE-7366.md     |
+| FEATURE-7366     | Release 1.7.0                            | DONE   | docs/plan/FEATURE-7366.md     |

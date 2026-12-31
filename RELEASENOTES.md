@@ -1,5 +1,99 @@
 # Release notes
 
+## 1.7.0 — 2026-12-31
+
+A minor release that fixes what a review of the whole application found, and updates every library:
+
+- **your changes are safer**: an icon that arrives late no longer undoes them, a save that fails says so and is tried
+  again, and a power cut leaves no empty file;
+- **what comes from outside is held back**: huge images, endless downloads, oversized export files and websites that
+  point into your own network;
+- **documents open, they never run**, on Linux and macOS;
+- **Avalonia 12.2.2** and **Enigma.Avalonia.Desktop 1.4.0**.
+
+### Your changes are safer
+
+- **A late icon undoes nothing.** An icon found in the background was saved together with its page's copy of every
+  group. When it arrived after you had closed the workspace or changed profile, it could put back older groups over
+  your changes. It is now saved as a change to its one shortcut.
+- **A save that fails is said, and tried again.** With a data folder that cannot be used, the launchpad starts, works,
+  and says that your changes could not be saved. It tries once more when it closes. Shortcuts that cannot be saved no
+  longer cost the settings theirs.
+- **A data folder you may not enter is not an empty launchpad.** Nothing is saved over it.
+- **A power cut leaves the old file or the new one.** Every file is written to the disk before it replaces the
+  previous one.
+- **A linked file stays linked.** When `launchpad.json` is a symbolic link, into a synchronised folder for example, a
+  save updates the file it leads to. On Linux and macOS the file also keeps its permissions.
+- **The application ends when the system asks.** SIGTERM and Ctrl+C close it like its window's close button, last saves
+  included. It ignored both before, and a session that was ending could wait for it.
+
+### Safer with what comes from outside
+
+- **A document is opened, never run.** On Linux and macOS, a document marked as executable, such as a script, was run
+  when its tile was clicked. It now goes to the application your system opens it with.
+- **An import shows what a program is started with.** The arguments follow the path in the list, and the tooltip gives
+  them in full, so you can see them before you import a shortcut. The export's list shows them too.
+- **An export file over 64 MB is refused**, with the reason, before it is read.
+- **An icon has a maximum size in pixels.** A small file can hold an enormous picture. A website's icon, or one inside
+  an export file, may have 4 million pixels, and an image you pick 40 million; the form says when one is too large.
+- **A website cannot lead the icon search into your network.** Its links, manifests and redirects to private addresses
+  are not followed. A shortcut to a site of your own network still gets its icon.
+- **An icon request ends after 10 seconds**, even when the site keeps sending.
+
+### Smaller fixes
+
+- The shortcut form checks its target away from the window, so typing no longer waits for a slow drive.
+- Alt+Left no longer leaves the workspace behind an open dialog.
+- When another program holds the clipboard, *Copy path* and *Copy URL* say that nothing was copied, instead of opening
+  the error report.
+- A profile's long name is shortened, with the whole name in its tooltip. It pushed the badge and the menu out of the
+  card.
+- The first Enter or Space on a tile after a drag opens it.
+- An address without its scheme is accepted when it holds another address, as `example.com/?next=https://other.org`
+  does.
+- A path holding a character no path can have gets a message under its field, instead of an error report.
+- A site without an icon is asked again after a week, not at every start.
+- An error that keeps repeating no longer fills the memory: the report details the first 20 and counts the others.
+- The Linux menu entry works whatever characters the installation path holds, and can be found with *document* and
+  *file*.
+- A setting, the empty *Workspaces* page and the Linux menu entry name documents along with the other kinds.
+- With Enigma.Avalonia.Desktop 1.4.0, a dialog opens with the keyboard on its main button. A delete question opens on
+  *Cancel*, and the forms on their first field.
+
+### Upgrading from 1.6
+
+- **On Windows, install the 1.7.0 MSI**: it replaces 1.6.0, which keeps a single *Enigma Launchpad* in *Installed
+  apps*. Your shortcuts, profiles and settings in `%APPDATA%\Enigma.Launchpad` are not touched.
+- **On Linux, run `packaging/linux/install.sh` again.**
+- **Nothing is converted.** `launchpad.json`, `settings.json` and export files are unchanged, and 1.6 still opens what
+  1.7 writes. In the `icons` cache, an empty file now stands for a site without an icon; 1.6 asks that site again.
+
+### Dependencies
+
+Everything is at its latest stable version (`dotnet list package --outdated`, 2026-12-31):
+
+| Package                                                                                 | From    | To     |
+|-----------------------------------------------------------------------------------------|---------|--------|
+| Enigma.Avalonia.Desktop                                                                 | 1.3.0   | 1.4.0  |
+| Enigma.Icons.Avalonia                                                                   | 1.0.0   | 1.1.1  |
+| Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter                | 12.1.4  | 12.2.2 |
+| Microsoft.Extensions.Hosting, DependencyInjection.Abstractions and Logging.Abstractions | 10.0.14 | 11.0.1 |
+| Tests only: Avalonia.Headless                                                           | 12.1.4  | 12.2.2 |
+| Tests only: Microsoft.Extensions.DependencyInjection                                    | 10.0.14 | 11.0.1 |
+| Tests only: xunit.v3                                                                    | 4.0.2   | 4.0.4  |
+
+- **The Avalonia set is ahead of Enigma.Avalonia.Desktop's minimum.** 1.4.0 asks for 12.1.4 or later, and its authors
+  test it on 12.2.2.
+- **Avalonia.Skia is now named by the application**, at 12.2.2, to read an image's size before it is decoded. It was
+  already there through Avalonia.Desktop, and the tests named it at 12.1.4.
+- **The application still runs on .NET 10.** The 11.0 Microsoft.Extensions packages support it.
+
+### Version
+
+- **1.7.0** is a minor release under Semantic Versioning. It changes the format of no file the application reads or
+  writes. The Windows installer's script is unchanged: it takes the version from `Directory.Build.props`, so
+  `buildmsi.ps1` builds `artifacts\Enigma.Launchpad.1.7.0.msi`.
+
 ## 1.6.0 — 2026-11-04
 
 A minor release:
