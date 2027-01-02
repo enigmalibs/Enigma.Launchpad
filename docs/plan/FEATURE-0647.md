@@ -1,6 +1,6 @@
 # FEATURE-0647 — Enigma shell window
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
@@ -27,7 +27,7 @@ of the settings page and kept.
 
 ## PHASE01 — Enigma.Avalonia.Desktop 1.6.0
 
-**Status:** TODO
+**Status:** DONE
 
 1. `Directory.Packages.props`: 1.4.0 → 1.6.0, and the comment above it.
 2. Check what 1.5.0 and 1.6.0 changed against the code that uses it: the look of the rail and of its selection, the
