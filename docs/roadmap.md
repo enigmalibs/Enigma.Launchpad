@@ -108,3 +108,11 @@
 | CODE-REVIEW-5D22 | [Low] install.sh mangles special paths   | DONE   | docs/plan/CODE-REVIEW-5D22.md |
 | CODE-REVIEW-EE04 | [Medium] SIGTERM does not end the app    | DONE   | docs/plan/CODE-REVIEW-EE04.md |
 | FEATURE-7366     | Release 1.7.0                            | DONE   | docs/plan/FEATURE-7366.md     |
+| FEATURE-0647     | Enigma shell window                      | TODO   | docs/plan/FEATURE-0647.md     |
+| - PHASE01        | Enigma.Avalonia.Desktop 1.6.0            | TODO   | (in FEATURE-0647.md)          |
+| - PHASE02        | Shell window and navigation bar          | TODO   | (in FEATURE-0647.md)          |
+| - PHASE03        | Title bar buttons                        | TODO   | (in FEATURE-0647.md)          |
+| - PHASE04        | Shell settings, stored and applied       | TODO   | (in FEATURE-0647.md)          |
+| - PHASE05        | Shell section on the settings page       | TODO   | (in FEATURE-0647.md)          |
+| FEATURE-FE39     | Text fields as Enigma editors            | TODO   | docs/plan/FEATURE-FE39.md     |
+| FEATURE-9644     | Release 1.8.0                            | TODO   | docs/plan/FEATURE-9644.md     |
