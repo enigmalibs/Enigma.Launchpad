@@ -88,6 +88,11 @@ public sealed class AboutDialogTests(HeadlessAvaloniaFixture fixture)
             Button about = page.FindControl<Button>("OpenAboutButton") ?? throw new InvalidOperationException("No About button.");
             Assert.Equal("About Enigma Launchpad", about.Content);
 
+            // The last card of a page longer than the window.
+            about.BringIntoView();
+            await WindowHarness.SettleAsync();
+            harness.Window.UpdateLayout();
+
             // A real click, so what is tested is the binding and not only the command.
             Point middle = about.TranslatePoint(new Point(about.Bounds.Width / 2, about.Bounds.Height / 2), harness.Window)
                 ?? throw new InvalidOperationException("The About button is not in the window.");

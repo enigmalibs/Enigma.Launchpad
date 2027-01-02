@@ -83,6 +83,25 @@ public sealed class ShellSettingsViewModelTests
     }
 
     [Fact]
+    public void TheLists_OfferEveryChoice_TheDefaultFirst()
+    {
+        Assert.Equal(Enum.GetValues<NavigationSide>(), _shell.NavigationSides.Select(option => option.Value));
+        Assert.Equal(Enum.GetValues<NavigationDisplay>(), _shell.NavigationDisplays.Select(option => option.Value));
+        Assert.Same(_shell.NavigationSides[0], _shell.SelectedNavigationSide);
+        Assert.Same(_shell.NavigationDisplays[0], _shell.SelectedNavigationDisplay);
+    }
+
+    [Fact]
+    public void AListBeingTornDown_OrAnEmptyField_ChangesNothing()
+    {
+        _shell.SelectedNavigationSide = null!;
+        _shell.SelectedNavigationDisplay = null!;
+        _shell.CornerRadiusNumber = null;
+
+        Assert.Equal(0, _settings.Updates);
+    }
+
+    [Fact]
     public void AChangeMadeElsewhere_IsAnnounced()
     {
         List<string?> changed = [];

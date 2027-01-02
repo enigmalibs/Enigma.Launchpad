@@ -7,6 +7,7 @@ using Enigma.Launchpad.Core.Diagnostics;
 using Enigma.Launchpad.Core.Persistence;
 using Enigma.Launchpad.Core.Settings;
 using Enigma.Launchpad.Desktop.UnitTests.Infrastructure;
+using Enigma.Launchpad.Desktop.ViewModels;
 using Enigma.Launchpad.Desktop.ViewModels.Pages;
 using Xunit;
 
@@ -20,7 +21,12 @@ public sealed class SettingsPageViewModelTests : IDisposable
     private readonly RecordingAboutDialog _about = new();
     private readonly SettingsPageViewModel _page;
 
-    public SettingsPageViewModelTests() => _page = new SettingsPageViewModel(_settings, new AppPaths(_data.Path), _actions, _about);
+    public SettingsPageViewModelTests() => _page = new SettingsPageViewModel(
+        _settings,
+        new AppPaths(_data.Path),
+        _actions,
+        _about,
+        new ShellSettingsViewModel(_settings));
 
     public void Dispose() => _data.Dispose();
 
@@ -88,7 +94,7 @@ public sealed class SettingsPageViewModelTests : IDisposable
     public void OpenDataFolder_CreatesItFirst_WhenNothingWasSavedYet()
     {
         string missing = Path.Combine(_data.Path, "not", "yet");
-        SettingsPageViewModel page = new(_settings, new AppPaths(missing), _actions, _about);
+        SettingsPageViewModel page = new(_settings, new AppPaths(missing), _actions, _about, new ShellSettingsViewModel(_settings));
         Assert.False(Directory.Exists(missing));
 
         page.OpenDataFolderCommand.Execute(null);

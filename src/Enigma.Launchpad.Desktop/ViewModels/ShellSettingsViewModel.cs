@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,6 +8,20 @@ using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Launchpad.Core.Settings;
 
 namespace Enigma.Launchpad.Desktop.ViewModels;
+
+/// <summary>
+/// One choice in the list of sides: the side, and the word the list shows for it.
+/// </summary>
+/// <param name="Value">The side.</param>
+/// <param name="Label">What the list says.</param>
+public sealed record NavigationSideOption(NavigationSide Value, string Label);
+
+/// <summary>
+/// One choice in the list of displays: the display, and the words the list shows for it.
+/// </summary>
+/// <param name="Value">The display.</param>
+/// <param name="Label">What the list says.</param>
+public sealed record NavigationDisplayOption(NavigationDisplay Value, string Label);
 
 /// <summary>
 /// What the window has around the pages: each setting as the user chooses it, and as the window takes it.
@@ -100,6 +116,86 @@ public sealed class ShellSettingsViewModel : ObservableObject
     {
         get => Current.CornerRadius;
         set => Update(shell => shell with { CornerRadius = value });
+    }
+
+    /// <summary>
+    /// Gets the sides the user can choose from, in the order the list shows them.
+    /// </summary>
+    public IReadOnlyList<NavigationSideOption> NavigationSides { get; } =
+    [
+        new(NavigationSide.Left, "Left"),
+        new(NavigationSide.Right, "Right"),
+        new(NavigationSide.Top, "Top"),
+        new(NavigationSide.Bottom, "Bottom"),
+    ];
+
+    /// <summary>
+    /// Gets or sets the choice that stands for <see cref="NavigationSide"/>.
+    /// </summary>
+    public NavigationSideOption SelectedNavigationSide
+    {
+        get => NavigationSides.First(option => option.Value == NavigationSide);
+        set
+        {
+            // A list being torn down hands its binding a null; that is not a choice.
+            if (value is not null)
+            {
+                NavigationSide = value.Value;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets the displays the user can choose from, in the order the list shows them.
+    /// </summary>
+    public IReadOnlyList<NavigationDisplayOption> NavigationDisplays { get; } =
+    [
+        new(NavigationDisplay.SmallIcon, "Small icons"),
+        new(NavigationDisplay.SmallIconAndTitle, "Small icons and names"),
+        new(NavigationDisplay.LargeIcon, "Large icons"),
+        new(NavigationDisplay.LargeIconAndTitle, "Large icons and names"),
+    ];
+
+    /// <summary>
+    /// Gets or sets the choice that stands for <see cref="NavigationDisplay"/>.
+    /// </summary>
+    public NavigationDisplayOption SelectedNavigationDisplay
+    {
+        get => NavigationDisplays.First(option => option.Value == NavigationDisplay);
+        set
+        {
+            if (value is not null)
+            {
+                NavigationDisplay = value.Value;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether <see cref="CornerRadius"/> changes anything here: the application draws the frame
+    /// of its window on Linux, and the system does elsewhere.
+    /// </summary>
+    public bool OffersCornerRadius { get; } = OperatingSystem.IsLinux();
+
+    /// <summary>
+    /// Gets the largest number the field of the corners takes.
+    /// </summary>
+    public decimal MaxCornerRadius => ShellSettings.MaxCornerRadius;
+
+    /// <summary>
+    /// Gets or sets <see cref="CornerRadius"/> as a number field takes it.
+    /// </summary>
+    public decimal? CornerRadiusNumber
+    {
+        get => CornerRadius;
+        set
+        {
+            // The field is empty while a number is typed over the one before: that is not a choice.
+            if (value is { } number)
+            {
+                CornerRadius = (int)number;
+            }
+        }
     }
 
     /// <summary>

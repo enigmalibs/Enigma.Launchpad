@@ -37,16 +37,24 @@ public sealed class SettingsPageViewModel : ObservableObject
     /// <param name="paths">Where the user's data lives.</param>
     /// <param name="actions">Opens the data folder.</param>
     /// <param name="about">Shows the About dialog from the About card.</param>
-    public SettingsPageViewModel(ISettingsService settings, IAppPaths paths, IShortcutActions actions, IAboutDialogService about)
+    /// <param name="shell">What the window has around the pages.</param>
+    public SettingsPageViewModel(
+        ISettingsService settings,
+        IAppPaths paths,
+        IShortcutActions actions,
+        IAboutDialogService about,
+        ShellSettingsViewModel shell)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(actions);
         ArgumentNullException.ThrowIfNull(about);
+        ArgumentNullException.ThrowIfNull(shell);
 
         _settings = settings;
         _paths = paths;
         _actions = actions;
+        Shell = shell;
 
         _settings.Changed += OnSettingsChanged;
         OpenDataFolderCommand = new RelayCommand(OnOpenDataFolder);
@@ -78,6 +86,11 @@ public sealed class SettingsPageViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>
+    /// Gets what the window has around the pages, each setting of which applies and saves itself.
+    /// </summary>
+    public ShellSettingsViewModel Shell { get; }
 
     /// <summary>
     /// Gets or sets a value indicating whether the window is minimized once a shortcut has been opened.

@@ -1,6 +1,6 @@
 # FEATURE-0647 — Enigma shell window
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
@@ -90,7 +90,7 @@ of the settings page and kept.
 
 ## PHASE05 — Shell section on the settings page
 
-**Status:** TODO
+**Status:** DONE
 
 1. A *Shell* section between *Appearance* and *Launching*, with a card for each setting, applied at once and saved.
 2. The card of the corners on Linux only.
