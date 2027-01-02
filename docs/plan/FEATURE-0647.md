@@ -40,7 +40,7 @@ of the settings page and kept.
 
 ## PHASE02 — Shell window and navigation bar
 
-**Status:** TODO
+**Status:** DONE
 
 1. `MainWindow` is a `ShellWindow`: icon and title in the title bar, corner radius 6, no `Background` of its own.
 2. The navigation bar through `AddNavigationBar`, on the left, `SmallIconWithTooltip`, bound to the navigation service.

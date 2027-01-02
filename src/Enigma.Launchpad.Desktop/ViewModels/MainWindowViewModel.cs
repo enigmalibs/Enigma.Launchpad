@@ -1,4 +1,5 @@
 using System;
+using Avalonia.Automation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
@@ -75,13 +76,20 @@ public sealed class MainWindowViewModel : ObservableObject
     public RelayCommand ManageProfilesCommand { get; }
 
     private static NavigationItem Item(string header, PhosphorIcon icon, Type pageType, Type viewModelType)
-        => new()
+    {
+        NavigationItem item = new()
         {
             Header = header,
             IconData = PhosphorIconSet.Instance.GetGlyph(icon, PhosphorWeight.Regular).ToGeometry(),
             PageType = pageType,
             PageViewModelType = viewModelType,
         };
+
+        // The navigation bar can show the name as a tooltip only, which a screen reader does not take for a name.
+        AutomationProperties.SetName(item, header);
+
+        return item;
+    }
 
     private void OnManageProfiles() => Navigation.SelectedItem = _profilesItem;
 

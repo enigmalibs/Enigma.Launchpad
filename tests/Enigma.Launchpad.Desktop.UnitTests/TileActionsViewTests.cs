@@ -93,15 +93,15 @@ public sealed class TileActionsViewTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal("Run with arguments", AutomationProperties.GetName(run));
 
             run.Command!.Execute(null);
-            await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
+            await WindowHarness.WaitUntilAsync(() => harness.Window.DialogHost.IsOpen);
             harness.Window.UpdateLayout();
 
-            Assert.Equal("Run Code", harness.Window.HostDialog.Title);
-            TextBox field = harness.Window.HostDialog.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "ArgumentsBox");
+            Assert.Equal("Run Code", harness.Window.DialogHost.Title);
+            TextBox field = harness.Window.DialogHost.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "ArgumentsBox");
             Assert.Equal("--new-window", field.Text);
 
             field.Text = "--wait notes.txt";
-            Button confirm = harness.Window.HostDialog.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
+            Button confirm = harness.Window.DialogHost.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
             confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WindowHarness.WaitUntilAsync(() => recording.Performed.Count > 0);
 

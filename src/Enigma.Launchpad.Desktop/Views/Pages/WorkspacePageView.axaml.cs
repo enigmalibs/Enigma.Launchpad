@@ -302,7 +302,7 @@ public partial class WorkspacePageView : UserControl
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
         // Not a button's HotKey, which would act behind an open form and take away the page the form is for.
-        if (e.Handled || !BackKey.Matches(e) || !IsEffectivelyVisible || (sender is MainWindow { HostDialog.IsOpen: true }))
+        if (e.Handled || !BackKey.Matches(e) || !IsEffectivelyVisible || (sender is MainWindow { DialogHost.IsOpen: true }))
         {
             return;
         }

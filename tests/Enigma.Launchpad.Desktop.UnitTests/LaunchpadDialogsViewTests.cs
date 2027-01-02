@@ -27,7 +27,7 @@ public sealed class LaunchpadDialogsViewTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = new();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
             Task answer = Show(form, harness.Provider.GetRequiredService<ILaunchpadDialogs>());
 
             await WindowHarness.WaitUntilAsync(() => Focused(harness) is TextBox);
@@ -44,7 +44,7 @@ public sealed class LaunchpadDialogsViewTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = new();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
             Task<bool> answer = harness.Provider.GetRequiredService<ILaunchpadDialogs>().ConfirmDeleteAsync("Delete?", "For good.", "Delete");
 
             await WindowHarness.WaitUntilAsync(() => host.IsOpen && Focused(harness) is Button);
@@ -62,7 +62,7 @@ public sealed class LaunchpadDialogsViewTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = new();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
             ILaunchpadDialogs dialogs = harness.Provider.GetRequiredService<ILaunchpadDialogs>();
 
             Task<bool> Ask(bool deletion)

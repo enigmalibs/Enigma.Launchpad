@@ -102,26 +102,26 @@ public sealed class WorkspacesPageViewTests
             ILaunchpadDialogs dialogs = harness.Provider.GetRequiredService<ILaunchpadDialogs>();
 
             Task<WorkspaceDetails?> answer = dialogs.EditWorkspaceAsync(null, ["Dev", "Reading"]);
-            await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
+            await WindowHarness.WaitUntilAsync(() => harness.Window.DialogHost.IsOpen);
             await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
-            WorkspaceEditorView view = Assert.IsType<WorkspaceEditorView>(harness.Window.HostDialog.Content);
+            WorkspaceEditorView view = Assert.IsType<WorkspaceEditorView>(harness.Window.DialogHost.Content);
             WorkspaceEditorViewModel form = Assert.IsType<WorkspaceEditorViewModel>(view.DataContext);
             ListBox glyphs = view.FindControl<ListBox>("GlyphList") ?? throw new InvalidOperationException("No glyph list.");
-            Assert.Equal("New workspace", harness.Window.HostDialog.Title);
+            Assert.Equal("New workspace", harness.Window.DialogHost.Title);
             Assert.Equal(form.Choices.Count, glyphs.ItemCount);
             Assert.Same(form.SelectedGlyph, glyphs.SelectedItem);
-            Assert.False(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.False(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
             view.FindControl<TextBox>("TitleBox")!.Text = "dev";
-            Assert.False(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.False(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
             view.FindControl<TextBox>("TitleBox")!.Text = "Lab";
             glyphs.SelectedIndex = 12;
-            Assert.True(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.True(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
-            Button confirm = harness.Window.HostDialog.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
+            Button confirm = harness.Window.DialogHost.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
             confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             WorkspaceDetails details = await answer ?? throw new InvalidOperationException("The dialog was cancelled.");

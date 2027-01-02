@@ -54,7 +54,7 @@ public sealed class AboutDialogTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = new();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
 
             Task showing = harness.Provider.GetRequiredService<IAboutDialogService>().ShowAsync();
             await WindowHarness.WaitUntilAsync(() => host.IsOpen);
@@ -93,11 +93,11 @@ public sealed class AboutDialogTests(HeadlessAvaloniaFixture fixture)
                 ?? throw new InvalidOperationException("The About button is not in the window.");
             harness.Window.MouseDown(middle, MouseButton.Left);
             harness.Window.MouseUp(middle, MouseButton.Left);
-            await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
+            await WindowHarness.WaitUntilAsync(() => harness.Window.DialogHost.IsOpen);
 
-            Assert.IsType<AboutView>(harness.Window.HostDialog.Content);
+            Assert.IsType<AboutView>(harness.Window.DialogHost.Content);
 
-            await harness.Window.HostDialog.HideAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            await harness.Window.DialogHost.HideAsync().WaitAsync(TimeSpan.FromSeconds(10));
         });
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class AboutDialogTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = new();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
 
             Task showing = harness.Provider.GetRequiredService<IAboutDialogService>().ShowAsync();
             await WindowHarness.WaitUntilAsync(() => host.IsOpen);

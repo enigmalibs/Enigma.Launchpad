@@ -30,7 +30,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = Harness();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
             InvalidOperationException error = new("The shortcut list could not be drawn");
 
             Reporter(harness).Report(error, UnhandledErrorSource.Dispatcher);
@@ -59,7 +59,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = Harness();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
             IUnhandledErrorReporter reporter = Reporter(harness);
 
             reporter.Report(new InvalidOperationException("first"), UnhandledErrorSource.Dispatcher);
@@ -87,7 +87,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
             Reporter(harness).Report(new OperationCanceledException(source.Token), UnhandledErrorSource.FireAndForget);
             await WindowHarness.SettleAsync();
 
-            Assert.False(harness.Window.HostDialog.IsOpen);
+            Assert.False(harness.Window.DialogHost.IsOpen);
             Assert.All(_logger.Entries, entry => Assert.Equal(LogLevel.Debug, entry.Level));
             Assert.NotEmpty(_logger.Entries);
         });
@@ -97,7 +97,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = Harness();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
 
             Task<bool> question = harness.Provider.GetRequiredService<ILaunchpadDialogs>().ConfirmAsync("Replace?", "Your shortcuts would change.", "Replace");
             await WindowHarness.WaitUntilAsync(() => host.IsOpen);
@@ -119,7 +119,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = Harness();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
             UnhandledErrorReporter early = new(
                 harness.Provider.GetRequiredService<IContentDialogService>(),
                 _clipboard,
@@ -142,7 +142,7 @@ public sealed class UnhandledErrorReporterTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = Harness();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
 
             Reporter(harness).Report(new InvalidOperationException("copy me"), UnhandledErrorSource.Dispatcher);
             await WindowHarness.WaitUntilAsync(() => host.IsOpen);
