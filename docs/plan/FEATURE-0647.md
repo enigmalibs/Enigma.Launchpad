@@ -59,7 +59,7 @@ of the settings page and kept.
 
 ## PHASE03 — Title bar buttons
 
-**Status:** TODO
+**Status:** DONE
 
 1. `ThemeApplier` says whether the dark theme is on screen and when that changes, and switches to the other one.
 2. Theme, *About* and *Settings*, in this order, as `ShellTitleBarButton`s with a tooltip and an accessible name.

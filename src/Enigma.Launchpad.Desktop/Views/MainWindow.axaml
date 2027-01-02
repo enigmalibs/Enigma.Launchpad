@@ -29,6 +29,36 @@
            RenderOptions.BitmapInterpolationMode="HighQuality" />
   </shell:ShellWindow.TitleBarIcon>
 
+  <shell:ShellWindow.TitleBarTrailingContent>
+    <StackPanel Orientation="Horizontal">
+      <!-- The icon of the theme a click brings, as the tooltip says. -->
+      <shell:ShellTitleBarButton x:Name="ThemeButton"
+                                 Command="{Binding SwitchThemeCommand}"
+                                 ToolTip.Tip="{Binding SwitchThemeText}"
+                                 AutomationProperties.Name="{Binding SwitchThemeText}">
+        <Panel>
+          <ei:Icon Kind="Sun" Classes="toolbar" IsVisible="{Binding IsDarkTheme}" />
+          <ei:Icon Kind="Moon" Classes="toolbar" IsVisible="{Binding !IsDarkTheme}" />
+        </Panel>
+      </shell:ShellTitleBarButton>
+
+      <shell:ShellTitleBarButton x:Name="AboutButton"
+                                 Command="{Binding OpenAboutCommand}"
+                                 ToolTip.Tip="About Enigma Launchpad"
+                                 AutomationProperties.Name="About Enigma Launchpad">
+        <ei:Icon Kind="Info" Classes="toolbar" />
+      </shell:ShellTitleBarButton>
+
+      <!-- The page the navigation bar opens too. -->
+      <shell:ShellTitleBarButton x:Name="SettingsButton"
+                                 Command="{Binding ShowSettingsCommand}"
+                                 ToolTip.Tip="Settings"
+                                 AutomationProperties.Name="Settings">
+        <ei:Icon Kind="Gear" Classes="toolbar" />
+      </shell:ShellTitleBarButton>
+    </StackPanel>
+  </shell:ShellWindow.TitleBarTrailingContent>
+
   <DockPanel>
     <!-- The profile in use, over every page: the list switches the shortcuts the pages show. -->
     <Border DockPanel.Dock="Top" Classes="appBar">

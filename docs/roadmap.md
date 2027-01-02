@@ -111,7 +111,7 @@
 | FEATURE-0647     | Enigma shell window                      | IN PROGRESS | docs/plan/FEATURE-0647.md     |
 | - PHASE01        | Enigma.Avalonia.Desktop 1.6.0            | DONE        | (in FEATURE-0647.md)          |
 | - PHASE02        | Shell window and navigation bar          | DONE        | (in FEATURE-0647.md)          |
-| - PHASE03        | Title bar buttons                        | TODO        | (in FEATURE-0647.md)          |
+| - PHASE03        | Title bar buttons                        | DONE        | (in FEATURE-0647.md)          |
 | - PHASE04        | Shell settings, stored and applied       | TODO        | (in FEATURE-0647.md)          |
 | - PHASE05        | Shell section on the settings page       | TODO        | (in FEATURE-0647.md)          |
 | FEATURE-FE39     | Text fields as Enigma editors            | TODO        | docs/plan/FEATURE-FE39.md     |

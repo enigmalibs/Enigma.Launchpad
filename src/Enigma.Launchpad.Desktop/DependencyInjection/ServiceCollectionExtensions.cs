@@ -66,6 +66,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IShortcutIcons, ShortcutIcons>();
             services.AddSingleton<ILaunchpadSession, LaunchpadSession>();
             services.AddSingleton<ThemeApplier>();
+            services.AddSingleton<IThemeSwitcher>(provider => provider.GetRequiredService<ThemeApplier>());
 
             services.AddSingleton<MainWindow>();
             services.AddSingleton<MainWindowViewModel>();

@@ -90,6 +90,7 @@ public sealed class CompositionRootTests
     [InlineData(typeof(IShortcutIcons))]
     [InlineData(typeof(ISettingsService))]
     [InlineData(typeof(ThemeApplier))]
+    [InlineData(typeof(IThemeSwitcher))]
     [InlineData(typeof(IMainWindowService))]
     [InlineData(typeof(SettingsPageViewModel))]
     [InlineData(typeof(ProfileSwitcherViewModel))]
