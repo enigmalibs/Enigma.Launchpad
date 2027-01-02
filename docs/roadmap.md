@@ -114,5 +114,5 @@
 | - PHASE03        | Title bar buttons                        | DONE   | (in FEATURE-0647.md)          |
 | - PHASE04        | Shell settings, stored and applied       | DONE   | (in FEATURE-0647.md)          |
 | - PHASE05        | Shell section on the settings page       | DONE   | (in FEATURE-0647.md)          |
-| FEATURE-FE39     | Text fields as Enigma editors            | TODO   | docs/plan/FEATURE-FE39.md     |
+| FEATURE-FE39     | Text fields as Enigma editors            | DONE   | docs/plan/FEATURE-FE39.md     |
 | FEATURE-9644     | Release 1.8.0                            | TODO   | docs/plan/FEATURE-9644.md     |

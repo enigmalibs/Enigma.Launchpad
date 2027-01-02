@@ -1,32 +1,34 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
              xmlns:vm="using:Enigma.Launchpad.Desktop.ViewModels.Dialogs"
              x:Class="Enigma.Launchpad.Desktop.Views.Dialogs.ShortcutEditorView"
              x:DataType="vm:ShortcutEditorViewModel"
              MinWidth="460">
   <StackPanel Spacing="14">
 
-    <StackPanel Spacing="4">
-      <TextBlock Text="Name" Classes="fieldLabel" />
-      <TextBox x:Name="NameBox"
-               Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-               MaxLength="200"
-               AutomationProperties.Name="Name" />
-      <TextBlock Text="{Binding VisibleNameError}"
-                 IsVisible="{Binding VisibleNameError, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 Classes="fieldError" />
-    </StackPanel>
+    <editors:TextEditor x:Name="NameBox"
+                        Title="Name"
+                        Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        MaxLength="200"
+                        AutomationProperties.Name="Name" />
 
     <StackPanel Spacing="4">
+      <!-- The label is above the row, and not the editor's own, so that the button is level with the field whatever the
+           editor shows under it. -->
       <TextBlock Text="{Binding TargetLabel}" Classes="fieldLabel" />
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-        <TextBox Grid.Column="0"
-                 x:Name="TargetBox"
-                 Text="{Binding Target, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                 PlaceholderText="{Binding TargetPlaceholder}"
-                 AutomationProperties.Name="{Binding TargetLabel}" />
+        <editors:TextEditor Grid.Column="0"
+                            x:Name="TargetBox"
+                            Text="{Binding Target, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            PlaceholderText="{Binding TargetPlaceholder}"
+                            AutomationProperties.Name="{Binding TargetLabel}" />
         <Button Grid.Column="1"
+                x:Name="BrowseButton"
+                VerticalAlignment="Top"
+                Margin="0,1"
+                MinHeight="34"
                 Command="{Binding BrowseCommand}"
                 IsVisible="{Binding CanBrowse}"
                 ToolTip.Tip="Pick it instead of typing it"
@@ -37,9 +39,6 @@
           </StackPanel>
         </Button>
       </Grid>
-      <TextBlock Text="{Binding VisibleTargetError}"
-                 IsVisible="{Binding VisibleTargetError, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 Classes="fieldError" />
       <TextBlock x:Name="TargetHint"
                  Text="{Binding TargetHint}"
                  IsVisible="{Binding TargetHint, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -47,27 +46,23 @@
     </StackPanel>
 
     <StackPanel Spacing="4" IsVisible="{Binding HasArguments}">
-      <TextBlock Text="Default arguments (optional)" Classes="fieldLabel" />
-      <TextBox Text="{Binding Arguments, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-               PlaceholderText="--new-window"
-               AutomationProperties.Name="Default arguments" />
+      <editors:TextEditor Title="Default arguments (optional)"
+                          Text="{Binding Arguments, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                          PlaceholderText="--new-window"
+                          AutomationProperties.Name="Default arguments" />
       <TextBlock Text="Passed as typed when the tile is clicked; Run with arguments… starts from them and can change them for one run. The program starts in its own folder."
                  Classes="fieldHint" />
     </StackPanel>
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Description (optional)" Classes="fieldLabel" />
-      <TextBox x:Name="DescriptionBox"
-               Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-               TextWrapping="Wrap"
-               MaxLength="400"
-               PlaceholderText="What it is for"
-               AutomationProperties.Name="Description" />
-      <TextBlock Text="{Binding VisibleDescriptionError}"
-                 IsVisible="{Binding VisibleDescriptionError, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 Classes="fieldError" />
-      <TextBlock Text="Shown on the tile, under its name."
-                 Classes="fieldHint" />
+      <editors:TextEditor x:Name="DescriptionBox"
+                          Classes="wrapping"
+                          Title="Description (optional)"
+                          Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                          MaxLength="400"
+                          PlaceholderText="What it is for"
+                          AutomationProperties.Name="Description" />
+      <TextBlock Text="Shown on the tile, under its name." Classes="fieldHint" />
     </StackPanel>
 
     <!-- The icon as the tile will show it: an image chosen here, one found from the target, or the kind's glyph. -->

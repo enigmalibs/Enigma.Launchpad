@@ -8,6 +8,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Editors;
 using Enigma.Launchpad.Core.Shortcuts;
 using Enigma.Launchpad.Desktop.Services;
 using Enigma.Launchpad.Desktop.UnitTests.Infrastructure;
@@ -97,7 +98,7 @@ public sealed class TileActionsViewTests(HeadlessAvaloniaFixture fixture)
             harness.Window.UpdateLayout();
 
             Assert.Equal("Run Code", harness.Window.DialogHost.Title);
-            TextBox field = harness.Window.DialogHost.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "ArgumentsBox");
+            TextEditor field = harness.Window.DialogHost.GetVisualDescendants().OfType<TextEditor>().Single(box => box.Name == "ArgumentsBox");
             Assert.Equal("--new-window", field.Text);
 
             field.Text = "--wait notes.txt";

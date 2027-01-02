@@ -1,12 +1,12 @@
 using System;
-using CommunityToolkit.Mvvm.ComponentModel;
+using System.Collections.Generic;
 
 namespace Enigma.Launchpad.Desktop.ViewModels.Dialogs;
 
 /// <summary>
 /// A dialog asking for one name, checked as it is typed.
 /// </summary>
-public sealed class NameDialogViewModel : ObservableObject
+public sealed class NameDialogViewModel : FormViewModel
 {
     private readonly Func<string?, string?> _validate;
 
@@ -62,7 +62,7 @@ public sealed class NameDialogViewModel : ObservableObject
             if (SetProperty(ref field, value))
             {
                 OnPropertyChanged(nameof(IsValid));
-                OnPropertyChanged(nameof(VisibleError));
+                OnVisibleErrorChanged(nameof(VisibleError), nameof(Name));
             }
         }
     }
@@ -78,6 +78,9 @@ public sealed class NameDialogViewModel : ObservableObject
     /// </summary>
     public string? VisibleError => HasEdited ? Error : null;
 
+    /// <inheritdoc />
+    protected override IEnumerable<(string Field, string? Error)> VisibleErrors => [(nameof(Name), VisibleError)];
+
     /// <summary>
     /// Gets the accepted name, trimmed.
     /// </summary>
@@ -90,7 +93,7 @@ public sealed class NameDialogViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleError));
+                OnVisibleErrorChanged(nameof(VisibleError), nameof(Name));
             }
         }
     }

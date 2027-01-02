@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+        xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
         xmlns:contentDialog="using:Enigma.Avalonia.Desktop.Controls.ContentDialog">
 
   <!-- Application-wide styles. Merged after FluentTheme so these win, and written against the
@@ -515,15 +516,35 @@
     <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundTertiaryBrush}" />
   </Style>
 
+  <!-- The label of what is not an editor, or not only one: it looks like an editor's own title. -->
   <Style Selector="TextBlock.fieldLabel">
     <Setter Property="FontSize" Value="12" />
-    <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
   </Style>
 
   <Style Selector="TextBlock.fieldError">
     <Setter Property="FontSize" Value="12" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="Foreground" Value="{DynamicResource EnigmaErrorBrush}" />
+  </Style>
+
+  <!-- The library's editors. They have no context menu of their own, so they get the one of any text field, with Cut,
+       Copy and Paste; and their error stays on one line, which cuts a long one. -->
+  <Style Selector=":is(editors|BaseEditor)">
+    <Setter Property="ContextFlyout" Value="{DynamicResource DefaultTextBoxContextFlyout}" />
+  </Style>
+  <Style Selector=":is(editors|BaseEditor) /template/ TextBlock#PART_ErrorMessage">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- An editor whose text wraps and that grows with it. Its template scrolls sideways instead, whatever TextWrapping
+       says. -->
+  <Style Selector="editors|BaseEditor.wrapping">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="editors|BaseEditor.wrapping /template/ ScrollViewer">
+    <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
   </Style>
 
   <!--

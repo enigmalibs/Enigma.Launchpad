@@ -1,6 +1,6 @@
 # FEATURE-FE39 — Text fields as Enigma editors
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
@@ -47,6 +47,6 @@ Every field the user types in is an editor of Enigma.Avalonia.Desktop, with its 
 | Question | Chosen | Why | Alternatives rejected |
 |---|---|---|---|
 | The details box of the error dialog | Stays a `TextBox` | Nothing is typed there, and the dialog is the same in every Enigma app | `MultiLineTextEditor` here alone |
-| How an editor learns its error | `INotifyDataErrorInfo` in the ViewModels | It is what the editors show, and it reaches a screen reader with the field | Setting the editor's two error properties, which it overwrites |
+| How an editor learns its error | `INotifyDataErrorInfo` in the ViewModels | It is what the editors show | Setting the editor's two error properties, which it overwrites |
 | The descriptions | `TextEditor` that wraps | They are one line of text, without line breaks | `MultiLineTextEditor`, which takes Enter |
 | *Browse…* | Beside the field, as today | It has a text, and the field needs its width | In the editor's action slot |

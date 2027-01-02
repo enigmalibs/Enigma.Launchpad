@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
+using Enigma.Avalonia.Desktop.Controls.Editors;
 using Enigma.Launchpad.Core.Shortcuts;
 using Enigma.Launchpad.Desktop.Services;
 using Enigma.Launchpad.Desktop.UnitTests.Infrastructure;
@@ -30,10 +31,10 @@ public sealed class LaunchpadDialogsViewTests(HeadlessAvaloniaFixture fixture)
             ContentDialog host = harness.Window.DialogHost;
             Task answer = Show(form, harness.Provider.GetRequiredService<ILaunchpadDialogs>());
 
-            await WindowHarness.WaitUntilAsync(() => Focused(harness) is TextBox);
+            await WindowHarness.WaitUntilAsync(() => Focused(harness) is TextEditor);
 
-            TextBox field = Assert.IsType<TextBox>(Focused(harness));
-            Assert.Same(((Control)host.Content!).FindDescendantOfType<TextBox>(), field);
+            TextEditor field = Assert.IsType<TextEditor>(Focused(harness));
+            Assert.Same(((Control)host.Content!).FindDescendantOfType<TextEditor>(), field);
 
             await host.HideAsync();
             await answer;
