@@ -1,9 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Icons.Phosphor;
 using Enigma.Launchpad.Core.Shortcuts;
@@ -29,7 +29,7 @@ namespace Enigma.Launchpad.Desktop.ViewModels.Dialogs;
 /// changed, and the tile finds the new target's icon once the form is saved.
 /// </para>
 /// </remarks>
-public sealed class ShortcutEditorViewModel : ObservableObject
+public sealed class ShortcutEditorViewModel : FormViewModel
 {
     private readonly IShortcutValidator _validator;
     private readonly IPathPicker _picker;
@@ -227,7 +227,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleNameError));
+                OnVisibleErrorChanged(nameof(VisibleNameError), nameof(Name));
                 OnPropertyChanged(nameof(IsValid));
             }
         }
@@ -244,7 +244,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleTargetError));
+                OnVisibleErrorChanged(nameof(VisibleTargetError), nameof(Target));
                 OnPropertyChanged(nameof(IsValid));
             }
         }
@@ -260,7 +260,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleDescriptionError));
+                OnVisibleErrorChanged(nameof(VisibleDescriptionError), nameof(Description));
                 OnPropertyChanged(nameof(IsValid));
             }
         }
@@ -280,6 +280,14 @@ public sealed class ShortcutEditorViewModel : ObservableObject
     /// Gets the description error to show, once the description has been edited.
     /// </summary>
     public string? VisibleDescriptionError => HasEditedDescription ? DescriptionError : null;
+
+    /// <inheritdoc />
+    protected override IEnumerable<(string Field, string? Error)> VisibleErrors =>
+    [
+        (nameof(Name), VisibleNameError),
+        (nameof(Target), VisibleTargetError),
+        (nameof(Description), VisibleDescriptionError),
+    ];
 
     /// <summary>
     /// Gets a value indicating whether the form can be confirmed.
@@ -393,7 +401,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleNameError));
+                OnVisibleErrorChanged(nameof(VisibleNameError), nameof(Name));
             }
         }
     }
@@ -405,7 +413,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleTargetError));
+                OnVisibleErrorChanged(nameof(VisibleTargetError), nameof(Target));
             }
         }
     }
@@ -417,7 +425,7 @@ public sealed class ShortcutEditorViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleDescriptionError));
+                OnVisibleErrorChanged(nameof(VisibleDescriptionError), nameof(Description));
             }
         }
     }

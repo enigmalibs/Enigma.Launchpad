@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
              xmlns:controls="using:Enigma.Avalonia.Desktop.Controls"
+             xmlns:vm="using:Enigma.Launchpad.Desktop.ViewModels"
              xmlns:pages="using:Enigma.Launchpad.Desktop.ViewModels.Pages"
              x:Class="Enigma.Launchpad.Desktop.Views.Pages.SettingsPageView"
              x:DataType="pages:SettingsPageViewModel">
@@ -44,6 +45,100 @@
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
+          </controls:SettingsCard>
+
+          <!-- What the window has around the pages. Each setting applies at once, as the theme does. -->
+          <TextBlock Text="Shell" Classes="sectionHeader" />
+          <controls:SettingsCard Header="Navigation bar"
+                                 Description="The side of the window it is on."
+                                 IconData="{ei:IconGeometry SidebarSimple}">
+            <ComboBox x:Name="NavigationSideChoice"
+                      ItemsSource="{Binding Shell.NavigationSides}"
+                      SelectedItem="{Binding Shell.SelectedNavigationSide, Mode=TwoWay}"
+                      MinWidth="200"
+                      AutomationProperties.Name="Navigation bar">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:NavigationSideOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </controls:SettingsCard>
+          <controls:SettingsCard Header="Navigation bar entries"
+                                 Description="A name that is not shown is in a tooltip."
+                                 IconData="{ei:IconGeometry List}">
+            <ComboBox x:Name="NavigationDisplayChoice"
+                      ItemsSource="{Binding Shell.NavigationDisplays}"
+                      SelectedItem="{Binding Shell.SelectedNavigationDisplay, Mode=TwoWay}"
+                      MinWidth="200"
+                      AutomationProperties.Name="Navigation bar entries">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:NavigationDisplayOption">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </controls:SettingsCard>
+          <controls:SettingsCard Header="Application icon"
+                                 Description="At the left of the title bar."
+                                 IconData="{ei:IconGeometry Image}">
+            <ToggleSwitch x:Name="IconSwitch"
+                          IsChecked="{Binding Shell.ShowIcon, Mode=TwoWay}"
+                          OnContent="On"
+                          OffContent="Off"
+                          AutomationProperties.Name="Application icon" />
+          </controls:SettingsCard>
+          <controls:SettingsCard Header="Title"
+                                 Description="At the left of the title bar."
+                                 IconData="{ei:IconGeometry TextT}">
+            <ToggleSwitch x:Name="TitleSwitch"
+                          IsChecked="{Binding Shell.ShowTitle, Mode=TwoWay}"
+                          OnContent="On"
+                          OffContent="Off"
+                          AutomationProperties.Name="Title" />
+          </controls:SettingsCard>
+          <controls:SettingsCard Header="Theme button"
+                                 Description="In the title bar: switches between light and dark."
+                                 IconData="{ei:IconGeometry CircleHalf}">
+            <ToggleSwitch x:Name="ThemeButtonSwitch"
+                          IsChecked="{Binding Shell.ShowThemeButton, Mode=TwoWay}"
+                          OnContent="On"
+                          OffContent="Off"
+                          AutomationProperties.Name="Theme button" />
+          </controls:SettingsCard>
+          <controls:SettingsCard Header="About button"
+                                 Description="In the title bar: says which version is running."
+                                 IconData="{ei:IconGeometry Info}">
+            <ToggleSwitch x:Name="AboutButtonSwitch"
+                          IsChecked="{Binding Shell.ShowAboutButton, Mode=TwoWay}"
+                          OnContent="On"
+                          OffContent="Off"
+                          AutomationProperties.Name="About button" />
+          </controls:SettingsCard>
+          <controls:SettingsCard Header="Settings button"
+                                 Description="In the title bar: opens this page, as the navigation bar does."
+                                 IconData="{ei:IconGeometry Gear}">
+            <ToggleSwitch x:Name="SettingsButtonSwitch"
+                          IsChecked="{Binding Shell.ShowSettingsButton, Mode=TwoWay}"
+                          OnContent="On"
+                          OffContent="Off"
+                          AutomationProperties.Name="Settings button" />
+          </controls:SettingsCard>
+          <!-- Where the system draws the window's frame, its corners are the system's. -->
+          <controls:SettingsCard Header="Rounded corners"
+                                 Description="The radius of the window's corners: 0 is square, 16 the roundest."
+                                 IconData="{ei:IconGeometry FrameCorners}"
+                                 IsVisible="{Binding Shell.OffersCornerRadius}">
+            <NumericUpDown x:Name="CornerRadiusField"
+                           Minimum="0"
+                           Maximum="{Binding Shell.MaxCornerRadius}"
+                           Value="{Binding Shell.CornerRadiusNumber, Mode=TwoWay}"
+                           ClipValueToMinMax="True"
+                           Increment="1"
+                           FormatString="0"
+                           ParsingNumberStyle="Integer"
+                           MinWidth="120"
+                           AutomationProperties.Name="Rounded corners" />
           </controls:SettingsCard>
 
           <TextBlock Text="Launching" Classes="sectionHeader" />

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
              xmlns:pages="using:Enigma.Launchpad.Desktop.ViewModels.Pages"
              xmlns:views="using:Enigma.Launchpad.Desktop.Views.Pages"
              x:Class="Enigma.Launchpad.Desktop.Views.Pages.WorkspacesPageView"
@@ -36,20 +37,20 @@
     </Grid>
 
     <!-- The search, live on titles and descriptions. -->
-    <TextBox x:Name="SearchBox"
-             DockPanel.Dock="Top"
-             Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-             IsVisible="{Binding HasWorkspaces}"
-             PlaceholderText="Search workspaces"
-             HorizontalAlignment="Left"
-             Width="360"
-             Margin="32,0,32,12"
-             AutomationProperties.Name="Search workspaces">
-      <TextBox.InnerLeftContent>
-        <ei:Icon Kind="MagnifyingGlass" Classes="row" Margin="10,0,0,0" VerticalAlignment="Center"
+    <editors:TextEditor x:Name="SearchBox"
+                        DockPanel.Dock="Top"
+                        Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        IsVisible="{Binding HasWorkspaces}"
+                        PlaceholderText="Search workspaces"
+                        HorizontalAlignment="Left"
+                        Width="360"
+                        Margin="32,0,32,12"
+                        AutomationProperties.Name="Search workspaces">
+      <editors:TextEditor.LeadingContent>
+        <ei:Icon Kind="MagnifyingGlass" Classes="row"
                  Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
-      </TextBox.InnerLeftContent>
-    </TextBox>
+      </editors:TextEditor.LeadingContent>
+    </editors:TextEditor>
 
     <Panel>
       <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -82,7 +83,6 @@
                       <TextBlock Text="{Binding Title}" Classes="groupName" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding Description}"
                                  Classes="pageDescription"
-                                 TextTrimming="CharacterEllipsis"
                                  IsVisible="{Binding HasDescription}" />
                       <TextBlock Text="{Binding Summary}" Classes="workspaceSummary" />
                     </StackPanel>

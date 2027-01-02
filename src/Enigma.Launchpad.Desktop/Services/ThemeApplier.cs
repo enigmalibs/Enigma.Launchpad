@@ -15,7 +15,7 @@ namespace Enigma.Launchpad.Desktop.Services;
 /// Enigma.Avalonia.Desktop defines Dark and Light theme dictionaries only, and on a host whose platform theme
 /// cannot be read the default variant would leave every <c>Enigma*</c> brush unresolved.
 /// </remarks>
-public sealed class ThemeApplier : IDisposable
+public sealed class ThemeApplier : IThemeSwitcher, IDisposable
 {
     private readonly ISettingsService _settings;
 
@@ -31,6 +31,15 @@ public sealed class ThemeApplier : IDisposable
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
     }
+
+    /// <inheritdoc />
+    public event EventHandler? IsDarkChanged;
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Dark until <see cref="Attach"/> has run, like the application itself.
+    /// </remarks>
+    public bool IsDark { get; private set; } = true;
 
     /// <summary>
     /// Applies the current preference to an application and follows it from then on. Must run on the UI thread.
@@ -56,6 +65,13 @@ public sealed class ThemeApplier : IDisposable
         }
 
         Apply();
+    }
+
+    /// <inheritdoc />
+    public void Switch()
+    {
+        ThemePreference other = IsDark ? ThemePreference.Light : ThemePreference.Dark;
+        _settings.Update(current => current with { Theme = other });
     }
 
     /// <inheritdoc />
@@ -96,7 +112,16 @@ public sealed class ThemeApplier : IDisposable
         }
 
         PlatformThemeVariant? platform = _platform?.GetColorValues().ThemeVariant;
-        application.RequestedThemeVariant = Resolve(_settings.Current.Theme, platform);
+        ThemeVariant variant = Resolve(_settings.Current.Theme, platform);
+        application.RequestedThemeVariant = variant;
+
+        bool isDark = variant == ThemeVariant.Dark;
+
+        if (isDark != IsDark)
+        {
+            IsDark = isDark;
+            IsDarkChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e) => Apply();

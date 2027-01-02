@@ -184,6 +184,83 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(ThemePreference.System, _settings.Current.Theme);
     }
 
+    [Fact]
+    public void Defaults_ShowEverything_WithSmallIconsOnTheLeft()
+        => Assert.Equal(
+            new ShellSettings
+            {
+                ShowIcon = true,
+                ShowTitle = true,
+                ShowThemeButton = true,
+                ShowAboutButton = true,
+                ShowSettingsButton = true,
+                NavigationSide = NavigationSide.Left,
+                NavigationDisplay = NavigationDisplay.SmallIcon,
+                CornerRadius = 6,
+            },
+            AppSettings.Defaults.Shell);
+
+    [Fact]
+    public async Task LoadAsync_ReadsAFileOf17_WithTheDefaultShell()
+    {
+        _temp.CreateFile(SettingsService.FileName, "{ \"version\": 1, \"theme\": \"light\", \"minimizeAfterLaunch\": true }");
+
+        await _settings.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(new AppSettings { Theme = ThemePreference.Light, MinimizeAfterLaunch = true }, _settings.Current);
+    }
+
+    [Fact]
+    public async Task TheShell_IsWrittenByName_AndReadBackByTheNextStart()
+    {
+        ShellSettings shell = new()
+        {
+            ShowIcon = false,
+            ShowTitle = false,
+            ShowThemeButton = false,
+            ShowAboutButton = false,
+            ShowSettingsButton = false,
+            NavigationSide = NavigationSide.Bottom,
+            NavigationDisplay = NavigationDisplay.LargeIconAndTitle,
+            CornerRadius = 0,
+        };
+
+        _settings.Update(current => current with { Shell = shell });
+        await _settings.FlushAsync();
+
+        string json = await File.ReadAllTextAsync(_settings.FilePath, TestContext.Current.CancellationToken);
+        Assert.Contains("\"navigationSide\": \"bottom\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"navigationDisplay\": \"largeIconAndTitle\"", json, StringComparison.Ordinal);
+
+        SettingsService next = NewService();
+        await next.LoadAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(shell, next.Current.Shell);
+    }
+
+    [Fact]
+    public void ChangingTheTheme_KeepsTheShell()
+    {
+        _settings.Update(current => current with { Shell = current.Shell with { NavigationSide = NavigationSide.Top } });
+        _settings.Update(current => current with { Theme = ThemePreference.Dark });
+
+        Assert.Equal(NavigationSide.Top, _settings.Current.Shell.NavigationSide);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("{ \"navigationSide\": 9, \"navigationDisplay\": -1, \"cornerRadius\": 17 }")]
+    [InlineData("{ \"cornerRadius\": -1 }")]
+    public async Task LoadAsync_PutsAShellItCannotActOnBackToTheDefaults(string shell)
+    {
+        _temp.CreateFile(SettingsService.FileName, $"{{ \"theme\": \"dark\", \"shell\": {shell} }}");
+
+        await _settings.LoadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ThemePreference.Dark, _settings.Current.Theme);
+        Assert.Equal(ShellSettings.Defaults, _settings.Current.Shell);
+    }
+
     [Theory]
     [InlineData("{ not json")]
     [InlineData("")]

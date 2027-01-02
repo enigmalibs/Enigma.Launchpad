@@ -54,7 +54,7 @@ public sealed class AboutDialogTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = new();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
 
             Task showing = harness.Provider.GetRequiredService<IAboutDialogService>().ShowAsync();
             await WindowHarness.WaitUntilAsync(() => host.IsOpen);
@@ -88,16 +88,21 @@ public sealed class AboutDialogTests(HeadlessAvaloniaFixture fixture)
             Button about = page.FindControl<Button>("OpenAboutButton") ?? throw new InvalidOperationException("No About button.");
             Assert.Equal("About Enigma Launchpad", about.Content);
 
+            // The last card of a page longer than the window.
+            about.BringIntoView();
+            await WindowHarness.SettleAsync();
+            harness.Window.UpdateLayout();
+
             // A real click, so what is tested is the binding and not only the command.
             Point middle = about.TranslatePoint(new Point(about.Bounds.Width / 2, about.Bounds.Height / 2), harness.Window)
                 ?? throw new InvalidOperationException("The About button is not in the window.");
             harness.Window.MouseDown(middle, MouseButton.Left);
             harness.Window.MouseUp(middle, MouseButton.Left);
-            await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
+            await WindowHarness.WaitUntilAsync(() => harness.Window.DialogHost.IsOpen);
 
-            Assert.IsType<AboutView>(harness.Window.HostDialog.Content);
+            Assert.IsType<AboutView>(harness.Window.DialogHost.Content);
 
-            await harness.Window.HostDialog.HideAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            await harness.Window.DialogHost.HideAsync().WaitAsync(TimeSpan.FromSeconds(10));
         });
 
     [Fact]
@@ -157,7 +162,7 @@ public sealed class AboutDialogTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using WindowHarness harness = new();
-            ContentDialog host = harness.Window.HostDialog;
+            ContentDialog host = harness.Window.DialogHost;
 
             Task showing = harness.Provider.GetRequiredService<IAboutDialogService>().ShowAsync();
             await WindowHarness.WaitUntilAsync(() => host.IsOpen);

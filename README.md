@@ -4,11 +4,12 @@ A cross-platform desktop launcher for your **applications**, **folders**, **link
 [Avalonia 12](https://avaloniaui.net/), [Enigma.Avalonia.Desktop](https://www.nuget.org/packages/Enigma.Avalonia.Desktop)
 and [Enigma.Icons.Avalonia](https://www.nuget.org/packages/Enigma.Icons.Avalonia).
 
-> **What's new in 1.7** — your changes are safer (an icon that arrives late no longer undoes them, a save that fails
-> says so and is tried again), documents are opened and never run, downloads and imports have limits, and every library
-> is up to date. 1.6 before it: the application icon fills its frame. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 1.8** — a window of its own: a title bar with a button for the theme, one for *About* and one for the
+> settings, a slimmer navigation bar, and a **Shell** section in the settings that chooses what shows and where. The
+> forms show each error in its field. 1.7 before it: your changes are safer, and documents are opened and never run.
+> See [RELEASENOTES.md](RELEASENOTES.md).
 
-**Workspaces**, the main page of the navigation rail and where the launchpad opens, are a profile's own collections
+**Workspaces**, the main page of the navigation bar and where the launchpad opens, are a profile's own collections
 of shortcuts: each has a title, a line saying what it is for and a glyph, and holds groups of applications, folders,
 links and documents, side by side. Their page shows them as cards, with a search over titles and descriptions; create a
 workspace with **New workspace**, and edit, duplicate, reorder or delete one from its card's menu. The shortcuts you
@@ -35,9 +36,8 @@ are tried, and the user's and the machine's `PATH` are read afresh, so a tool in
 found without restarting it.
 
 **Profiles** keep separate sets of shortcuts — say *Work* and *Home* — each with its own workspaces. Choose the
-profile in use from the **Profile** list at the top of the window; create,
-duplicate, rename, reorder, use or delete profiles on the **Profiles** page, at the foot of the rail or from the
-button beside the list.
+profile in use from the **Profile** list above the pages; create, duplicate, rename, reorder, use or delete profiles
+on the **Profiles** page, from the navigation bar or from the button beside the list.
 
 **Export and import** move shortcuts between profiles and machines. In a profile's menu on the Profiles page,
 *Export…* writes the workspaces, groups and shortcuts you tick to a JSON file, and *Import…* reads such a file and
@@ -45,9 +45,15 @@ adds the ones you tick to that profile: a workspace titled like one the profile 
 there, a group named like one of that workspace's groups of the same kind receives its shortcuts there, and shortcuts
 the group already holds are skipped, so importing a file twice adds nothing.
 
-**Settings**, at the foot of the rail, chooses the theme — light, dark, or following the system — and whether
-the launchpad minimizes itself once a shortcut is opened; it also shows where your data lives and opens that
-folder.
+The **title bar** has the icon and the title on the left, and three buttons on the right: one that switches between the
+light and the dark theme, one for the *About* dialog, and one for the settings. The **navigation bar** is on the left,
+with small icons whose names are in their tooltips.
+
+**Settings**, opened from either bar, chooses the theme — light, dark, or following the system — and whether the
+launchpad minimizes itself once a shortcut is opened; it also shows where your data lives and opens that folder. Its
+**Shell** section chooses what the window has around the pages: the side the navigation bar is on, the size of its
+icons and whether their names show; the icon, the title and each of the three buttons of the title bar; and, on Linux,
+how round the window's corners are. Every setting applies at once and is saved.
 
 ## Your data
 

@@ -19,7 +19,7 @@
 
   <!-- Desktop (Avalonia) — a version-coupled ecosystem: Avalonia, its Desktop/Fluent/Inter
        companions and the Enigma control and icon libraries are bumped TOGETHER, never one
-       package at a time. Enigma.Avalonia.Desktop 1.4.0 is built against 12.1.4, its minimum,
+       package at a time. Enigma.Avalonia.Desktop 1.6.0 is built against 12.1.4, its minimum,
        and tested by its authors on 12.2.2. -->
   <ItemGroup>
     <PackageVersion Include="Avalonia" Version="12.2.2" />
@@ -29,7 +29,7 @@
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.4.0" />
+    <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.6.0" />
     <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.1.1" />
   </ItemGroup>
 

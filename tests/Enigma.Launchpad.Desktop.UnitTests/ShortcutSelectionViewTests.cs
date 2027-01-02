@@ -38,16 +38,16 @@ public sealed class ShortcutSelectionViewTests
                 ]);
 
             Task<Profile?> answer = dialogs.SelectShortcutsAsync("Export “Work”", "Choose what to export.", "Export", content);
-            await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
+            await WindowHarness.WaitUntilAsync(() => harness.Window.DialogHost.IsOpen);
             await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
-            ShortcutSelectionView view = Assert.IsType<ShortcutSelectionView>(harness.Window.HostDialog.Content);
+            ShortcutSelectionView view = Assert.IsType<ShortcutSelectionView>(harness.Window.DialogHost.Content);
             ShortcutSelectionViewModel model = Assert.IsType<ShortcutSelectionViewModel>(view.DataContext);
             TreeView tree = view.FindControl<TreeView>("SelectionTree") ?? throw new InvalidOperationException("No tree.");
             Assert.Equal(2, tree.ItemCount);
-            Assert.Equal("Export “Work”", harness.Window.HostDialog.Title);
-            Assert.True(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.Equal("Export “Work”", harness.Window.DialogHost.Title);
+            Assert.True(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
             // Everything is open, so every workspace, group and shortcut is on screen without unfolding anything.
             CheckBox[] boxes = VisibleBoxes(tree);
@@ -62,17 +62,17 @@ public sealed class ShortcutSelectionViewTests
             Assert.Equal("1 workspace · 2 shortcuts selected", view.FindControl<TextBlock>("SelectionSummary")?.Text);
 
             boxes[0].IsChecked = false;
-            Assert.False(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.False(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
             boxes[1].IsChecked = true;
-            Assert.True(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.True(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
             // Open is where it starts, not a lock: a group still folds.
             model.Workspaces[0].Children[0].IsExpanded = false;
             harness.Window.UpdateLayout();
             Assert.Equal(["Dev", "Dev tools", "Reading", "Docs", "Avalonia"], VisibleBoxes(tree).Select(Title));
 
-            Button confirm = harness.Window.HostDialog.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
+            Button confirm = harness.Window.DialogHost.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
             confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             Profile chosen = await answer ?? throw new InvalidOperationException("The dialog was cancelled.");

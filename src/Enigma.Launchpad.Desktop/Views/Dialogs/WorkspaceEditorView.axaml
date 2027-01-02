@@ -1,34 +1,27 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
              xmlns:vm="using:Enigma.Launchpad.Desktop.ViewModels.Dialogs"
              x:Class="Enigma.Launchpad.Desktop.Views.Dialogs.WorkspaceEditorView"
              x:DataType="vm:WorkspaceEditorViewModel"
              MinWidth="460">
   <StackPanel Spacing="14">
 
-    <StackPanel Spacing="4">
-      <TextBlock Text="Title" Classes="fieldLabel" />
-      <TextBox x:Name="TitleBox"
-               Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-               MaxLength="200"
-               AutomationProperties.Name="Title" />
-      <TextBlock Text="{Binding VisibleTitleError}"
-                 IsVisible="{Binding VisibleTitleError, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 Classes="fieldError" />
-    </StackPanel>
+    <editors:TextEditor x:Name="TitleBox"
+                        Title="Title"
+                        Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        MaxLength="200"
+                        AutomationProperties.Name="Title" />
 
     <StackPanel Spacing="4">
-      <TextBlock Text="Description (optional)" Classes="fieldLabel" />
-      <TextBox x:Name="DescriptionBox"
-               Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-               TextWrapping="Wrap"
-               MaxLength="400"
-               PlaceholderText="What it is for"
-               AutomationProperties.Name="Description" />
-      <TextBlock Text="{Binding VisibleDescriptionError}"
-                 IsVisible="{Binding VisibleDescriptionError, Converter={x:Static ObjectConverters.IsNotNull}}"
-                 Classes="fieldError" />
+      <editors:TextEditor x:Name="DescriptionBox"
+                          Classes="wrapping"
+                          Title="Description (optional)"
+                          Text="{Binding Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                          MaxLength="400"
+                          PlaceholderText="What it is for"
+                          AutomationProperties.Name="Description" />
       <TextBlock Text="Shown on the workspace's card, under its title." Classes="fieldHint" />
     </StackPanel>
 

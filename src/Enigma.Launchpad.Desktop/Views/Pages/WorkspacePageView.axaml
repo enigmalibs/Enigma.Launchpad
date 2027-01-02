@@ -166,7 +166,6 @@
         <TextBlock x:Name="WorkspaceTitle" Text="{Binding Title}" Classes="pageTitle" TextTrimming="CharacterEllipsis" />
         <TextBlock Text="{Binding Description}"
                    Classes="pageDescription"
-                   TextTrimming="CharacterEllipsis"
                    IsVisible="{Binding HasDescription}" />
       </StackPanel>
       <Button x:Name="NewGroupButton"
