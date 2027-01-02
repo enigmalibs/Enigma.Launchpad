@@ -1,6 +1,6 @@
 # FEATURE-9644 — Release 1.8.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 

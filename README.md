@@ -4,9 +4,10 @@ A cross-platform desktop launcher for your **applications**, **folders**, **link
 [Avalonia 12](https://avaloniaui.net/), [Enigma.Avalonia.Desktop](https://www.nuget.org/packages/Enigma.Avalonia.Desktop)
 and [Enigma.Icons.Avalonia](https://www.nuget.org/packages/Enigma.Icons.Avalonia).
 
-> **What's new in 1.7** — your changes are safer (an icon that arrives late no longer undoes them, a save that fails
-> says so and is tried again), documents are opened and never run, downloads and imports have limits, and every library
-> is up to date. 1.6 before it: the application icon fills its frame. See [RELEASENOTES.md](RELEASENOTES.md).
+> **What's new in 1.8** — a window of its own: a title bar with a button for the theme, one for *About* and one for the
+> settings, a slimmer navigation bar, and a **Shell** section in the settings that chooses what shows and where. The
+> forms show each error in its field. 1.7 before it: your changes are safer, and documents are opened and never run.
+> See [RELEASENOTES.md](RELEASENOTES.md).
 
 **Workspaces**, the main page of the navigation bar and where the launchpad opens, are a profile's own collections
 of shortcuts: each has a title, a line saying what it is for and a glyph, and holds groups of applications, folders,
