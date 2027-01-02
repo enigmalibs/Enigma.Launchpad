@@ -7,7 +7,9 @@
                    x:DataType="vm:MainWindowViewModel"
                    Title="Enigma Launchpad"
                    Icon="/Assets/app.ico"
-                   CornerRadius="6"
+                   Classes.iconless="{Binding !Shell.ShowIcon}"
+                   IsTitleVisible="{Binding Shell.ShowTitle}"
+                   CornerRadius="{Binding Shell.WindowCornerRadius}"
                    Width="1180"
                    Height="804"
                    MinWidth="760"
@@ -20,6 +22,13 @@
 
        The navigation bar is added in the code-behind. The launchpad has no menu bar and no status bar, and RightPanel is
        left unset on purpose. -->
+
+  <shell:ShellWindow.Styles>
+    <!-- The icon's place goes with the icon: hiding the image alone would leave its margin before the title. -->
+    <Style Selector="shell|ShellWindow.iconless /template/ ContentPresenter#PART_TitleBarIcon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </shell:ShellWindow.Styles>
 
   <!-- Window.Icon above is the task bar's: a window cannot draw it. -->
   <shell:ShellWindow.TitleBarIcon>
@@ -34,6 +43,7 @@
       <!-- The icon of the theme a click brings, as the tooltip says. -->
       <shell:ShellTitleBarButton x:Name="ThemeButton"
                                  Command="{Binding SwitchThemeCommand}"
+                                 IsVisible="{Binding Shell.ShowThemeButton}"
                                  ToolTip.Tip="{Binding SwitchThemeText}"
                                  AutomationProperties.Name="{Binding SwitchThemeText}">
         <Panel>
@@ -44,6 +54,7 @@
 
       <shell:ShellTitleBarButton x:Name="AboutButton"
                                  Command="{Binding OpenAboutCommand}"
+                                 IsVisible="{Binding Shell.ShowAboutButton}"
                                  ToolTip.Tip="About Enigma Launchpad"
                                  AutomationProperties.Name="About Enigma Launchpad">
         <ei:Icon Kind="Info" Classes="toolbar" />
@@ -52,6 +63,7 @@
       <!-- The page the navigation bar opens too. -->
       <shell:ShellTitleBarButton x:Name="SettingsButton"
                                  Command="{Binding ShowSettingsCommand}"
+                                 IsVisible="{Binding Shell.ShowSettingsButton}"
                                  ToolTip.Tip="Settings"
                                  AutomationProperties.Name="Settings">
         <ei:Icon Kind="Gear" Classes="toolbar" />

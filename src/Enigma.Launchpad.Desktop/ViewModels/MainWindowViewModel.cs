@@ -31,6 +31,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <param name="navigation">The navigation service the navigation bar is bound to.</param>
     /// <param name="pageFactory">Builds pages out of the container.</param>
     /// <param name="profileSwitcher">The profile list at the top of the window.</param>
+    /// <param name="shell">What the window has around the pages.</param>
     /// <param name="theme">The theme on screen, and the way to the other one.</param>
     /// <param name="about">Shows the About dialog from the title bar.</param>
     /// <param name="logger">Where navigation failures are reported.</param>
@@ -38,6 +39,7 @@ public sealed class MainWindowViewModel : ObservableObject
         INavigationService navigation,
         ContainerPageFactory pageFactory,
         ProfileSwitcherViewModel profileSwitcher,
+        ShellSettingsViewModel shell,
         IThemeSwitcher theme,
         IAboutDialogService about,
         ILogger<MainWindowViewModel> logger)
@@ -45,6 +47,7 @@ public sealed class MainWindowViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(navigation);
         ArgumentNullException.ThrowIfNull(pageFactory);
         ArgumentNullException.ThrowIfNull(profileSwitcher);
+        ArgumentNullException.ThrowIfNull(shell);
         ArgumentNullException.ThrowIfNull(theme);
         ArgumentNullException.ThrowIfNull(about);
         ArgumentNullException.ThrowIfNull(logger);
@@ -53,6 +56,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _theme = theme;
         _theme.IsDarkChanged += OnIsDarkChanged;
         ProfileSwitcher = profileSwitcher;
+        Shell = shell;
         Navigation = navigation;
         Navigation.PageFactory = pageFactory.Create;
 
@@ -85,6 +89,11 @@ public sealed class MainWindowViewModel : ObservableObject
     /// Gets the profile list at the top of the window.
     /// </summary>
     public ProfileSwitcherViewModel ProfileSwitcher { get; }
+
+    /// <summary>
+    /// Gets what the window has around the pages, and where.
+    /// </summary>
+    public ShellSettingsViewModel Shell { get; }
 
     /// <summary>
     /// Gets the command opening the Profiles page, from beside the profile list.

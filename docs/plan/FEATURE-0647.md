@@ -74,7 +74,7 @@ of the settings page and kept.
 
 ## PHASE04 — Shell settings, stored and applied
 
-**Status:** TODO
+**Status:** DONE
 
 1. Core: `ShellSettings` in `AppSettings`, with the icon, the title, the three buttons, the side and the display of the
    navigation bar and the corner radius, each with a default. `Normalised` covers them, a missing `shell` included. The

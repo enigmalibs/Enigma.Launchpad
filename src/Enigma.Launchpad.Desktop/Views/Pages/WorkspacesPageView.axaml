@@ -82,7 +82,6 @@
                       <TextBlock Text="{Binding Title}" Classes="groupName" TextTrimming="CharacterEllipsis" />
                       <TextBlock Text="{Binding Description}"
                                  Classes="pageDescription"
-                                 TextTrimming="CharacterEllipsis"
                                  IsVisible="{Binding HasDescription}" />
                       <TextBlock Text="{Binding Summary}" Classes="workspaceSummary" />
                     </StackPanel>

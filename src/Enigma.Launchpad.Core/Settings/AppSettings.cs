@@ -35,13 +35,23 @@ public sealed record AppSettings
     public bool MinimizeAfterLaunch { get; init; }
 
     /// <summary>
+    /// Gets what the window has around the pages, and where.
+    /// </summary>
+    public ShellSettings Shell { get; init; } = new();
+
+    /// <summary>
     /// Returns these settings with every value this build cannot act on put back to its default.
     /// </summary>
     /// <returns>The settings, usable as they are.</returns>
     /// <remarks>
     /// The serializer accepts a number for an enum, so a hand-edited <c>"theme": 7</c> reads without an error;
-    /// it is turned back into the default here rather than reaching the theme code as an unknown value.
+    /// it is turned back into the default here rather than reaching the theme code as an unknown value. It accepts
+    /// <c>"shell": null</c> as well.
     /// </remarks>
     public AppSettings Normalised()
-        => Enum.IsDefined(Theme) ? this : this with { Theme = Defaults.Theme };
+        => this with
+        {
+            Theme = Enum.IsDefined(Theme) ? Theme : Defaults.Theme,
+            Shell = Shell is null ? ShellSettings.Defaults : Shell.Normalised(),
+        };
 }

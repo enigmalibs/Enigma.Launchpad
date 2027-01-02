@@ -94,6 +94,7 @@ public sealed class CompositionRootTests
     [InlineData(typeof(IMainWindowService))]
     [InlineData(typeof(SettingsPageViewModel))]
     [InlineData(typeof(ProfileSwitcherViewModel))]
+    [InlineData(typeof(ShellSettingsViewModel))]
     [InlineData(typeof(ProfilesPageViewModel))]
     [InlineData(typeof(WorkspacesPageViewModel))]
     public void Container_ResolvesEveryApplicationService(Type serviceType)

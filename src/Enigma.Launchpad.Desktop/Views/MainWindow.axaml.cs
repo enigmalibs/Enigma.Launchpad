@@ -42,7 +42,9 @@ public partial class MainWindow : ShellWindow
         // without the profile list above it.
         this.AddNavigationBar(bar =>
         {
-            bar.DisplayMode = NavigationDisplayMode.SmallIconWithTooltip;
+            bar.View.Bind(
+                NavigationView.DisplayModeProperty,
+                CompiledBinding.Create((MainWindowViewModel window) => window.Shell.NavigationBarDisplayMode));
             bar.View.Bind(
                 NavigationView.ItemsProperty,
                 CompiledBinding.Create((MainWindowViewModel window) => window.Navigation.Items));
@@ -53,5 +55,10 @@ public partial class MainWindow : ShellWindow
                 NavigationView.SelectedItemProperty,
                 CompiledBinding.Create((MainWindowViewModel window) => window.Navigation.SelectedItem, mode: BindingMode.TwoWay));
         });
+
+        // After the bar: adding it sets the side.
+        Bind(
+            NavigationBarPlacementProperty,
+            CompiledBinding.Create((MainWindowViewModel window) => window.Shell.NavigationBarPlacement));
     }
 }

@@ -67,6 +67,7 @@
 
   <Style Selector="TextBlock.pageDescription">
     <Setter Property="FontSize" Value="13" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
   </Style>
 
