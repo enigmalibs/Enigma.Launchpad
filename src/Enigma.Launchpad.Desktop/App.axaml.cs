@@ -174,14 +174,14 @@ public partial class App : Application
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(window);
 
-        services.GetRequiredService<IContentDialogService>().RegisterHost(window.HostDialog);
-        services.GetRequiredService<IOverlayService>().RegisterHost(window.HostOverlay);
-        services.GetRequiredService<IInfoBarService>().RegisterHost(window.HostInfoBar);
+        services.GetRequiredService<IContentDialogService>().RegisterHost(window.DialogHost);
+        services.GetRequiredService<IOverlayService>().RegisterHost(window.OverlayHost);
+        services.GetRequiredService<IInfoBarService>().RegisterHost(window.InfoBarHost);
         services.GetRequiredService<IFileDialogService>().SetStorageProvider(window.StorageProvider);
         services.GetRequiredService<IFolderDialogService>().SetStorageProvider(window.StorageProvider);
 
         // The safety net shows its dialog on the same host as every question.
-        services.GetRequiredService<IUnhandledErrorReporter>().RegisterHost(window.HostDialog);
+        services.GetRequiredService<IUnhandledErrorReporter>().RegisterHost(window.DialogHost);
     }
 
     private void OnExit(object? sender, ControlledApplicationLifetimeExitEventArgs e)

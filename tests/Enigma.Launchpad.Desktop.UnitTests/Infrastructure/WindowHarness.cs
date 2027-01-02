@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -28,8 +29,16 @@ internal sealed class WindowHarness : IDisposable
 {
     private readonly TempDirectory _data = new();
 
-    public WindowHarness(LaunchpadData? data = null, Action<IServiceCollection>? replace = null)
+    /// <param name="data">The launchpad on disk; none when omitted.</param>
+    /// <param name="replace">Registers test doubles over the application's own services, when given.</param>
+    /// <param name="settings">The text of the settings file; no file when omitted.</param>
+    public WindowHarness(LaunchpadData? data = null, Action<IServiceCollection>? replace = null, string? settings = null)
     {
+        if (settings is not null)
+        {
+            File.WriteAllText(Path.Combine(_data.Path, SettingsService.FileName), settings);
+        }
+
         if (data is not null)
         {
             // The store awaits with ConfigureAwait(false) throughout, so blocking on it here cannot deadlock.

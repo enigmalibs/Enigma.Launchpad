@@ -12,7 +12,8 @@ Security fixes are provided for the latest released version. Enigma.Launchpad fo
 
 | Version | Supported          |
 |---------|--------------------|
-| 1.7.x   | :white_check_mark: |
+| 1.8.x   | :white_check_mark: |
+| 1.7.x   | :x:                |
 | 1.6.x   | :x:                |
 | 1.5.x   | :x:                |
 | 1.4.x   | :x:                |

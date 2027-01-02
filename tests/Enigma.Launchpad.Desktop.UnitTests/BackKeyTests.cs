@@ -27,14 +27,14 @@ public sealed class BackKeyTests
             using WindowHarness harness = new();
             WorkspacePageView page = await harness.LoadedPageAsync();
             page.FindControl<Button>("BackButton")!.Focus();
-            harness.Window.HostDialog.Content = new TextBox();
-            harness.Window.HostDialog.IsOpen = true;
+            harness.Window.DialogHost.Content = new TextBox();
+            harness.Window.DialogHost.IsOpen = true;
             Dispatcher.UIThread.RunJobs();
 
             PressBack(harness.Window);
             Assert.NotNull(harness.OpenPage);
 
-            harness.Window.HostDialog.IsOpen = false;
+            harness.Window.DialogHost.IsOpen = false;
             Dispatcher.UIThread.RunJobs();
 
             PressBack(harness.Window);

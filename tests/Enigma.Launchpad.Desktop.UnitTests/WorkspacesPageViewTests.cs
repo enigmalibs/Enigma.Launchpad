@@ -6,6 +6,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Editors;
 using Enigma.Icons.Avalonia;
 using Enigma.Launchpad.Core.Shortcuts;
 using Enigma.Launchpad.Core.Validation;
@@ -39,7 +40,7 @@ public sealed class WorkspacesPageViewTests
             Assert.Equal(["Dev", "Coding", "1 group · 1 shortcut"], VisibleTexts(cards[0]));
             Assert.Equal(["Reading", "Empty"], VisibleTexts(cards[1]));
 
-            Assert.True(view.FindControl<TextBox>("SearchBox")?.IsVisible);
+            Assert.True(view.FindControl<TextEditor>("SearchBox")?.IsVisible);
             Assert.False(view.FindControl<StackPanel>("EmptyState")?.IsVisible);
             Assert.False(view.FindControl<TextBlock>("NoMatch")?.IsVisible);
             Assert.True(view.FindControl<Button>("NewWorkspaceButton")?.IsVisible);
@@ -51,7 +52,7 @@ public sealed class WorkspacesPageViewTests
         {
             using WindowHarness harness = new(Data());
             WorkspacesPageView view = await LoadedAsync(harness, workspaces: 2);
-            TextBox search = view.FindControl<TextBox>("SearchBox") ?? throw new InvalidOperationException("No search box.");
+            TextEditor search = view.FindControl<TextEditor>("SearchBox") ?? throw new InvalidOperationException("No search box.");
 
             search.Text = "read";
             harness.Window.UpdateLayout();
@@ -75,7 +76,7 @@ public sealed class WorkspacesPageViewTests
             WorkspacesPageView view = await LoadedAsync(harness, workspaces: 0);
 
             Assert.True(view.FindControl<StackPanel>("EmptyState")?.IsVisible);
-            Assert.False(view.FindControl<TextBox>("SearchBox")?.IsVisible);
+            Assert.False(view.FindControl<TextEditor>("SearchBox")?.IsVisible);
             Assert.False(view.FindControl<Button>("NewWorkspaceButton")?.IsVisible);
         });
 
@@ -102,26 +103,26 @@ public sealed class WorkspacesPageViewTests
             ILaunchpadDialogs dialogs = harness.Provider.GetRequiredService<ILaunchpadDialogs>();
 
             Task<WorkspaceDetails?> answer = dialogs.EditWorkspaceAsync(null, ["Dev", "Reading"]);
-            await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
+            await WindowHarness.WaitUntilAsync(() => harness.Window.DialogHost.IsOpen);
             await WindowHarness.SettleAsync();
             harness.Window.UpdateLayout();
 
-            WorkspaceEditorView view = Assert.IsType<WorkspaceEditorView>(harness.Window.HostDialog.Content);
+            WorkspaceEditorView view = Assert.IsType<WorkspaceEditorView>(harness.Window.DialogHost.Content);
             WorkspaceEditorViewModel form = Assert.IsType<WorkspaceEditorViewModel>(view.DataContext);
             ListBox glyphs = view.FindControl<ListBox>("GlyphList") ?? throw new InvalidOperationException("No glyph list.");
-            Assert.Equal("New workspace", harness.Window.HostDialog.Title);
+            Assert.Equal("New workspace", harness.Window.DialogHost.Title);
             Assert.Equal(form.Choices.Count, glyphs.ItemCount);
             Assert.Same(form.SelectedGlyph, glyphs.SelectedItem);
-            Assert.False(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.False(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
-            view.FindControl<TextBox>("TitleBox")!.Text = "dev";
-            Assert.False(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            view.FindControl<TextEditor>("TitleBox")!.Text = "dev";
+            Assert.False(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
-            view.FindControl<TextBox>("TitleBox")!.Text = "Lab";
+            view.FindControl<TextEditor>("TitleBox")!.Text = "Lab";
             glyphs.SelectedIndex = 12;
-            Assert.True(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.True(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
-            Button confirm = harness.Window.HostDialog.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
+            Button confirm = harness.Window.DialogHost.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
             confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             WorkspaceDetails details = await answer ?? throw new InvalidOperationException("The dialog was cancelled.");

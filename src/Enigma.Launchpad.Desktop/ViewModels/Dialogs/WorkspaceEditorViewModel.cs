@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using CommunityToolkit.Mvvm.ComponentModel;
 using Enigma.Icons.Phosphor;
 using Enigma.Launchpad.Core.Shortcuts;
 using Enigma.Launchpad.Core.Validation;
@@ -35,7 +34,7 @@ public sealed record GlyphOption(PhosphorIcon Glyph)
 /// An error appears under a field only once that field has been edited, so a new, empty form does not open with
 /// complaints; the confirm button still waits for a valid form.
 /// </remarks>
-public sealed class WorkspaceEditorViewModel : ObservableObject
+public sealed class WorkspaceEditorViewModel : FormViewModel
 {
     private readonly IShortcutValidator _validator;
     private readonly string[] _otherTitles;
@@ -145,7 +144,7 @@ public sealed class WorkspaceEditorViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleTitleError));
+                OnVisibleErrorChanged(nameof(VisibleTitleError), nameof(Title));
                 OnPropertyChanged(nameof(IsValid));
             }
         }
@@ -161,7 +160,7 @@ public sealed class WorkspaceEditorViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleDescriptionError));
+                OnVisibleErrorChanged(nameof(VisibleDescriptionError), nameof(Description));
                 OnPropertyChanged(nameof(IsValid));
             }
         }
@@ -177,6 +176,13 @@ public sealed class WorkspaceEditorViewModel : ObservableObject
     /// </summary>
     public string? VisibleDescriptionError => HasEditedDescription ? DescriptionError : null;
 
+    /// <inheritdoc />
+    protected override IEnumerable<(string Field, string? Error)> VisibleErrors =>
+    [
+        (nameof(Title), VisibleTitleError),
+        (nameof(Description), VisibleDescriptionError),
+    ];
+
     /// <summary>
     /// Gets a value indicating whether the form can be confirmed.
     /// </summary>
@@ -189,7 +195,7 @@ public sealed class WorkspaceEditorViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleTitleError));
+                OnVisibleErrorChanged(nameof(VisibleTitleError), nameof(Title));
             }
         }
     }
@@ -201,7 +207,7 @@ public sealed class WorkspaceEditorViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(VisibleDescriptionError));
+                OnVisibleErrorChanged(nameof(VisibleDescriptionError), nameof(Description));
             }
         }
     }

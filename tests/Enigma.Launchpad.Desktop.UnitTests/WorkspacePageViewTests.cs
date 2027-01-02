@@ -89,17 +89,17 @@ public sealed class WorkspacePageViewTests
                 "Create",
                 null,
                 name => string.IsNullOrWhiteSpace(name) ? "Enter a name." : null);
-            await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
+            await WindowHarness.WaitUntilAsync(() => harness.Window.DialogHost.IsOpen);
 
-            NameDialogViewModel model = Assert.IsType<NameDialogViewModel>(Assert.IsAssignableFrom<Control>(harness.Window.HostDialog.Content).DataContext);
-            Assert.False(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            NameDialogViewModel model = Assert.IsType<NameDialogViewModel>(Assert.IsAssignableFrom<Control>(harness.Window.DialogHost.Content).DataContext);
+            Assert.False(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
             model.Name = "  Games  ";
-            Assert.True(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.True(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
             // The dialog's template is applied on the next layout pass; the buttons exist only after it.
             harness.Window.UpdateLayout();
-            Button confirm = harness.Window.HostDialog.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
+            Button confirm = harness.Window.DialogHost.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
             confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             Assert.Equal("Games", await answer);
@@ -114,20 +114,20 @@ public sealed class WorkspacePageViewTests
             ILaunchpadDialogs dialogs = harness.Provider.GetRequiredService<ILaunchpadDialogs>();
 
             Task<bool> answer = dialogs.ConfirmDeleteAsync("Delete the group?", "This cannot be undone.", "Delete");
-            await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
+            await WindowHarness.WaitUntilAsync(() => harness.Window.DialogHost.IsOpen);
 
-            Assert.Contains(LaunchpadDialogs.DangerClass, harness.Window.HostDialog.Classes);
+            Assert.Contains(LaunchpadDialogs.DangerClass, harness.Window.DialogHost.Classes);
 
             harness.Window.UpdateLayout();
-            Button confirm = harness.Window.HostDialog.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
+            Button confirm = harness.Window.DialogHost.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
             Assert.True(harness.Window.TryFindResource("EnigmaErrorBrush", out object? red));
             Assert.Same(red, confirm.Background);
             Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(confirm.Foreground).Color);
 
-            await harness.Window.HostDialog.HideAsync();
+            await harness.Window.DialogHost.HideAsync();
 
             Assert.False(await answer);
-            Assert.DoesNotContain(LaunchpadDialogs.DangerClass, harness.Window.HostDialog.Classes);
+            Assert.DoesNotContain(LaunchpadDialogs.DangerClass, harness.Window.DialogHost.Classes);
         });
 
     [Fact]
@@ -216,21 +216,21 @@ public sealed class WorkspacePageViewTests
             ILaunchpadDialogs dialogs = harness.Provider.GetRequiredService<ILaunchpadDialogs>();
 
             Task<Shortcut?> answer = dialogs.EditShortcutAsync(ShortcutKind.Url, null);
-            await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
+            await WindowHarness.WaitUntilAsync(() => harness.Window.DialogHost.IsOpen);
             harness.Window.UpdateLayout();
 
-            Assert.Equal("Add link", harness.Window.HostDialog.Title);
-            ShortcutEditorViewModel form = Assert.IsType<ShortcutEditorViewModel>(Assert.IsAssignableFrom<Control>(harness.Window.HostDialog.Content).DataContext);
-            Assert.False(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.Equal("Add link", harness.Window.DialogHost.Title);
+            ShortcutEditorViewModel form = Assert.IsType<ShortcutEditorViewModel>(Assert.IsAssignableFrom<Control>(harness.Window.DialogHost.Content).DataContext);
+            Assert.False(harness.Window.DialogHost.IsPrimaryButtonEnabled);
             Assert.DoesNotContain(
-                harness.Window.HostDialog.GetVisualDescendants().OfType<Button>(),
+                harness.Window.DialogHost.GetVisualDescendants().OfType<Button>(),
                 button => button.IsEffectivelyVisible && (button.Content is StackPanel) && button.Command == form.BrowseCommand);
 
             form.Name = "Avalonia";
             form.Target = "docs.avaloniaui.net";
-            Assert.True(harness.Window.HostDialog.IsPrimaryButtonEnabled);
+            Assert.True(harness.Window.DialogHost.IsPrimaryButtonEnabled);
 
-            Button confirm = harness.Window.HostDialog.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
+            Button confirm = harness.Window.DialogHost.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
             confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             Shortcut? shortcut = await answer;
@@ -247,10 +247,10 @@ public sealed class WorkspacePageViewTests
             ILaunchpadDialogs dialogs = harness.Provider.GetRequiredService<ILaunchpadDialogs>();
 
             Task<Shortcut?> answer = dialogs.EditShortcutAsync(ShortcutKind.Directory, null);
-            await WindowHarness.WaitUntilAsync(() => harness.Window.HostDialog.IsOpen);
+            await WindowHarness.WaitUntilAsync(() => harness.Window.DialogHost.IsOpen);
             harness.Window.UpdateLayout();
 
-            Control content = Assert.IsAssignableFrom<Control>(harness.Window.HostDialog.Content);
+            Control content = Assert.IsAssignableFrom<Control>(harness.Window.DialogHost.Content);
             ShortcutEditorViewModel form = Assert.IsType<ShortcutEditorViewModel>(content.DataContext);
             Icon glyph = content.GetVisualDescendants().OfType<Icon>().Single(icon => icon.Name == "IconGlyph");
             Image image = content.GetVisualDescendants().OfType<Image>().Single(candidate => candidate.Name == "IconImage");
@@ -261,7 +261,7 @@ public sealed class WorkspacePageViewTests
             Assert.True(choose.IsEffectivelyVisible);
             Assert.Same(form.ChooseIconCommand, choose.Command);
 
-            await harness.Window.HostDialog.HideAsync();
+            await harness.Window.DialogHost.HideAsync();
             Assert.Null(await answer);
         });
 

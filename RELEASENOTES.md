@@ -1,5 +1,70 @@
 # Release notes
 
+## 1.8.0 — 2027-01-02
+
+A minor release that gives the launchpad a window of its own, and lets you choose what is in it:
+
+- **a title bar** with the icon and the title, and buttons for the theme, *About* and the settings;
+- **a slimmer navigation bar**, with small icons whose names are in their tooltips;
+- **a Shell section in the settings**, for what shows around the pages and where;
+- **forms that show each error in its field**;
+- **Enigma.Avalonia.Desktop 1.6.0**.
+
+### The window
+
+- **The launchpad draws its own title bar.** The icon and the title are on the left. On the right, before the window's
+  own buttons, are three new ones:
+  - **Theme** switches between light and dark, and keeps your choice. *Follow the system* is still on the settings
+    page.
+  - **About** opens the *About* dialog.
+  - **Settings** opens the settings page, which the navigation bar still has.
+- **The navigation bar is narrower.** It shows small icons, and each name is in a tooltip.
+- **On Linux, the window has rounded corners.** On Windows and macOS, the corners are the system's.
+
+The profile list stays above the pages.
+
+### Choose what shows
+
+The settings page has a new **Shell** section. Each setting applies at once and is saved:
+
+| Setting                           | Choices                                                                | At first    |
+|-----------------------------------|------------------------------------------------------------------------|-------------|
+| Navigation bar                    | Left, right, top, bottom                                               | Left        |
+| Navigation bar entries            | Small icons, small icons and names, large icons, large icons and names | Small icons |
+| Application icon, title           | On, off                                                                | On          |
+| Theme, About and settings buttons | On, off                                                                | On          |
+| Rounded corners (Linux only)      | 0, which is square, to 16                                              | 6           |
+
+### Fields
+
+- The search and the fields of the forms are the editors of Enigma.Avalonia.Desktop. A field that is refused has a red
+  frame, with the reason under it.
+- Going to a field that has text selects it all, ready to type over. A second click places the cursor.
+
+### Upgrading from 1.7
+
+- **On Windows, install the 1.8.0 MSI**: it replaces 1.7.0, which keeps a single *Enigma Launchpad* in *Installed
+  apps*. Your shortcuts, profiles and settings in `%APPDATA%\Enigma.Launchpad` are not touched.
+- **On Linux, run `packaging/linux/install.sh` again.**
+- **To have the navigation bar of 1.7 back**, choose *Large icons and names* in the *Shell* section.
+- **Nothing is converted.** `settings.json` gains a `shell` object, and your theme is kept. 1.7 still opens the file,
+  but drops that object when it saves a setting. `launchpad.json` and export files are unchanged.
+- **The new window has been run on Linux only.** It has not been tried on Windows or macOS yet.
+
+### Dependencies
+
+| Package                 | From  | To    |
+|-------------------------|-------|-------|
+| Enigma.Avalonia.Desktop | 1.4.0 | 1.6.0 |
+
+It was the only one with a newer stable version (`dotnet list package --outdated`, 2027-01-02).
+
+### Version
+
+- **1.8.0** is a minor release under Semantic Versioning: it adds to `settings.json` and changes the format of no other
+  file. The Windows installer's script is unchanged: it takes the version from `Directory.Build.props`, so
+  `buildmsi.ps1` builds `artifacts\Enigma.Launchpad.1.8.0.msi`.
+
 ## 1.7.0 — 2026-12-31
 
 A minor release that fixes what a review of the whole application found, and updates every library:
